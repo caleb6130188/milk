@@ -206,7 +206,18 @@ autoSendInterval: 5,
         partnerPokeCustomSoundUrl: '',
         soundVolume: 0.15,
         bottomCollapseMode: false,
-        emojiMixEnabled: true
+        emojiMixEnabled: true,
+        wordCardEnabled: true,
+        wordCardFreeEnabled: true,
+        wordCardRandomEnabled: true,
+        wordCardMultiLineEnabled: true,
+        wordCardMin: 2,
+        wordCardMax: 6,
+        wordCardChance: 20,
+        wordCardAutonomousEnabled: true,
+        wordCardAutonomousIntervalMin: 6,
+        wordCardAutonomousIntervalMax: 18,
+        wordCardAutonomousChance: 35
             };
         }
 
@@ -1098,7 +1109,9 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
 
     const isImageOnly = !msg.text && !!msg.image;
     let content = '';
-    if ((msg.type === 'choice_prompt' || msg.type === 'choice_result') && msg.choiceData) {
+    if (msg.type === 'word_cards' && Array.isArray(msg.wordCardLines)) {
+        content = typeof window.renderWordCardMessageHTML === 'function' ? window.renderWordCardMessageHTML(msg) : '';
+    } else     if ((msg.type === 'choice_prompt' || msg.type === 'choice_result') && msg.choiceData) {
         const data = msg.choiceData;
         const selectedSet = new Set(data.selected || []);
         const isMultiple = data.mode === 'multiple';
@@ -1851,6 +1864,18 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                         return;
                     }
                     const replyPool = replyPoolOnce;
+                    const wordCardChance = Math.max(0, Math.min(100, Number(settings.wordCardChance ?? 20))) / 100;
+                    if (settings.wordCardEnabled !== false && typeof window.createPartnerWordCardData === 'function' && Math.random() < wordCardChance) {
+                        const wordCardData = window.createPartnerWordCardData();
+                        if (wordCardData && Array.isArray(wordCardData.lines) && wordCardData.lines.length) {
+                            const wordCardText = wordCardData.lines.map(line => line.join(' ')).join('\\n');
+                            addMessage({ id: Date.now() + i + 5000, sender: settings.partnerName || '对方', text: wordCardText, timestamp: new Date(), status: 'received', favorited: false, note: null, type: 'word_cards', wordCardLines: wordCardData.lines, wordCardMode: wordCardData.mode });
+                            if (typeof window._sendPartnerNotification === 'function') window._sendPartnerNotification(settings.partnerName || '对方', wordCardText);
+                            playSound('message');
+                            if (i === responseSlots.length - 1) { const typing = document.getElementById('typing-indicator-wrapper'); if (typing) typing.style.display = 'none'; }
+                            return;
+                        }
+                    }
                     // 被屏蔽或无效项直接换下一个，尽量保证每次都产出可用回复
                     let replyText = '';
                     for (let t = 0; t < 6; t++) {
