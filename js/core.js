@@ -1057,12 +1057,24 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     }
 
     const isImageOnly = !msg.text && !!msg.image;
-    let content = msg.text ? `<div>${msg.text.replace(/\n/g, '<br>')}</div>` : '';
+    let content = '';
+    if (msg.type === 'red_envelope') {
+        const amount = (Number(msg.amount) || 0).toFixed(2);
+        const hint = msg.status === 'claimed' ? '已领取' : '点击拆开红包';
+        content = '<div class="red-envelope-card" role="button" tabindex="0" data-envelope-id="' + String(msg.id).replace(/[^a-zA-Z0-9_-]/g, '') + '">' +
+            '<div class="red-envelope-card-main"><span class="red-envelope-icon"><i class="fas fa-gift"></i></span>' +
+            '<div class="red-envelope-card-info"><strong>¥' + amount + '</strong><span>' + (msg.sender === 'user' ? '恭喜发财' : '给你一个小红包') + '</span></div></div>' +
+            '<div class="red-envelope-card-footer"><span class="red-envelope-greeting">' + (msg.status === 'claimed' ? escapeRedEnvelopeText(msg.greeting || '') : '恭喜发财，大吉大利') + '</span><span class="red-envelope-hint">' + hint + '</span></div></div>';
+    } else {
+        content = msg.text ? '<div>' + msg.text.replace(/\n/g, '<br>') + '</div>' : '';
+    }
     if (msg.image) content += `<img src="${msg.image}" class="message-image${isImageOnly ? ' message-image-only' : ''}" alt="图片" style="max-width:${isImageOnly ? '100px' : '100px'}; border-radius: 12px;${!isImageOnly ? ' margin-top: 6px;' : ''} cursor: pointer;" onclick="viewImage('${msg.image}')">`;
     messageHTML += content;
 
     const messageDiv = document.createElement('div');
-    if (isImageOnly) {
+    if (msg.type === 'red_envelope') {
+        messageDiv.className = 'message message-' + (msg.sender === 'user' ? 'sent' : 'received') + ' message-red-envelope';
+    } else if (isImageOnly) {
         messageDiv.className = `message message-${msg.sender === 'user' ? 'sent' : 'received'} message-image-bubble-none`;
     } else {
         messageDiv.className = `message message-${msg.sender === 'user' ? 'sent' : 'received'} ${settings.bubbleStyle}`;
@@ -1422,6 +1434,9 @@ const addMessage = (message) => {
                 if (type === 'system') messageData.sender = null;
 
                 addMessage(messageData);
+                if (type === 'normal' && !isBatchMode && typeof window.maybeSendRandomRedEnvelope === 'function') {
+                    window.maybeSendRandomRedEnvelope();
+                }
                 if (type !== 'system') playSound('send');
                 currentReplyTo = null;
                 updateReplyPreview();
