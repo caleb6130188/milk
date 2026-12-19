@@ -11246,3 +11246,50 @@
 .gift-list-copy em { color:var(--text-secondary); }
 .gift-actions .gift-primary-btn,.gift-primary-btn { border-color:var(--border-color); background:var(--primary-bg); color:var(--text-primary); }
 .gift-list-item:focus-visible,.gift-actions button:focus-visible,.gift-primary-btn:focus-visible,.gift-tabs button:focus-visible { outline:2px solid var(--accent-color); outline-offset:2px; }
+
+
+/* Refined choice result card */
+.choice-result-card{width:fit-content;min-width:170px;max-width:min(260px,100%);padding:10px 11px;border:1px solid var(--border-color);border-radius:13px;background:var(--secondary-bg);box-shadow:0 3px 12px rgba(0,0,0,.05)}
+.choice-result-question{font-weight:650;font-size:13px;line-height:1.45;margin-bottom:8px;color:var(--text-primary)}
+.choice-result-options{display:flex;flex-direction:column;gap:5px}
+.choice-result-option{display:flex;align-items:center;gap:8px;min-height:29px;padding:5px 8px;border:1px solid var(--border-color);border-radius:8px;color:var(--text-secondary);font-size:12px;background:var(--primary-bg,transparent)}
+.choice-result-mark{width:15px;height:15px;flex:0 0 15px;border:1.5px solid var(--text-secondary);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700}
+.choice-result-mark.is-checkbox{border-radius:4px}
+.choice-result-mark.is-radio{border-radius:50%}
+.choice-result-option.is-selected{border-color:var(--theme-color,var(--accent-color));background:color-mix(in srgb,var(--theme-color,var(--accent-color)) 10%,transparent);color:var(--text-primary);font-weight:600}
+.choice-result-option.is-selected .choice-result-mark{border-color:var(--theme-color,var(--accent-color));background:var(--theme-color,var(--accent-color));color:white}
+.choice-result-option em{margin-left:auto;font-style:normal;font-size:10px;color:var(--theme-color,var(--accent-color));white-space:nowrap}
+.red-envelope-open-copy strong{display:block}.red-envelope-open-copy small{display:block;margin-top:3px}
+
+
+/* Choice, gift and red-envelope cards are standalone chat items, not speech bubbles */
+.message.message-choice-card,
+.message.message-gift,
+.message.message-red-envelope {
+  width:fit-content;
+  max-width:min(82vw,280px);
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.message.message-choice-card::before,
+.message.message-choice-card::after,
+.message.message-gift::before,
+.message.message-gift::after,
+.message.message-red-envelope::before,
+.message.message-red-envelope::after { display:none!important; content:none!important; }
+.choice-result-card {
+  min-width:150px;
+  max-width:min(230px,82vw);
+  padding:8px 9px;
+  border-radius:11px;
+}
+.choice-result-question { font-size:12px; margin-bottom:6px; }
+.choice-result-options { gap:4px; }
+.choice-result-option { min-height:26px; padding:4px 7px; font-size:11px; gap:7px; }
+.choice-result-mark { width:14px; height:14px; flex-basis:14px; }
+.message-gift { max-width:min(82vw,240px); }
+.message-gift .gift-chat-card { width:min(100%,205px); }
