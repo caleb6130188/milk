@@ -10871,3 +10871,382 @@
             border-color: var(--accent-color) !important;
             outline: none;
         }
+
+
+/* 简洁红包 */
+.red-envelope-card{width:220px;max-width:100%;background:#e53935;color:#fff;border-radius:9px;overflow:hidden;cursor:pointer;box-shadow:0 2px 7px rgba(0,0,0,.12);padding:12px 13px;box-sizing:border-box}
+.red-envelope-card-main{display:flex;align-items:center;gap:11px;min-height:42px}
+.red-envelope-icon{font-size:25px;color:#fff;flex-shrink:0}
+.red-envelope-card-info{display:flex;flex-direction:column;gap:3px;min-width:0}
+.red-envelope-card-info strong{font-size:20px;font-weight:700;line-height:1.2;color:#fff}
+.red-envelope-card-info span,.red-envelope-greeting,.red-envelope-hint{font-size:11px;color:#fff;opacity:.96}
+.red-envelope-card-footer{border-top:1px solid rgba(255,255,255,.35);margin-top:10px;padding-top:8px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.message-red-envelope{background:transparent!important;padding:0!important;box-shadow:none!important}
+.red-envelope-modal{display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:20px}
+.red-envelope-modal.open{display:flex}
+.red-envelope-dialog{width:min(340px,100%);background:var(--secondary-bg,#fff);color:var(--text-primary,#222);border-radius:14px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:13px}
+.red-envelope-dialog-head{display:flex;align-items:center;justify-content:space-between;font-size:16px}
+.red-envelope-dialog-head button{border:0;background:transparent;color:var(--text-secondary);font-size:24px}
+.red-envelope-dialog label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-secondary)}
+.red-envelope-dialog input{width:100%;padding:10px;border:1px solid var(--border-color);border-radius:8px;background:var(--primary-bg);color:var(--text-primary);font-size:14px}
+.red-envelope-dialog-actions{display:flex;gap:9px;justify-content:flex-end}
+.red-envelope-dialog-actions button{padding:9px 13px;border:1px solid var(--border-color);border-radius:8px;background:var(--primary-bg);color:var(--text-primary)}
+.red-envelope-dialog-actions #red-envelope-send,.red-envelope-dialog-actions #re-save{background:#e53935;color:#fff;border-color:#e53935}
+.red-envelope-help{font-size:11px;line-height:1.6;color:var(--text-secondary)}
+.red-envelope-toolbar-btn,.red-envelope-settings-btn{border:0;border-radius:8px;padding:7px 9px;margin-right:5px;background:#e53935;color:#fff;font-size:12px;cursor:pointer;white-space:nowrap}
+.red-envelope-settings-btn{background:var(--primary-bg);color:var(--text-secondary);border:1px solid var(--border-color)}
+
+
+/* 红包主题：明亮橙蓝配色 */
+.red-envelope-modal { display:none; position:fixed; inset:0; z-index:10050; background:rgba(35,29,22,.32); align-items:center; justify-content:center; padding:20px; box-sizing:border-box; }
+.red-envelope-modal.open { display:flex; }
+.red-envelope-dialog { width:min(100%,380px); box-sizing:border-box; padding:22px; border-radius:20px; background:#FFF3DF; color:#633B1C; box-shadow:0 14px 42px rgba(126,88,45,.18); }
+.red-envelope-dialog-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; color:#633B1C; }
+.red-envelope-dialog-head button { border:0; background:transparent; color:#8A633F; font-size:24px; cursor:pointer; }
+.red-envelope-dialog label { display:block; margin:12px 0; color:#704B2D; font-size:13px; }
+.red-envelope-dialog input { display:block; width:100%; box-sizing:border-box; margin-top:6px; padding:11px 12px; border:1px solid #F2D7B5; border-radius:10px; background:#FFFCF6; color:#633B1C; font:inherit; }
+.red-envelope-dialog-actions { display:flex; gap:10px; margin-top:20px; }
+.red-envelope-dialog-actions button { flex:1; min-height:42px; border:1px solid #EAD7C0; border-radius:11px; background:#FFFCF6; color:#704B2D; cursor:pointer; }
+.red-envelope-dialog-actions #red-envelope-send,.red-envelope-dialog-actions #re-save,.red-envelope-dialog-actions #re-accept { background:#E9821F; border-color:#E9821F; color:#fff; }
+.red-envelope-decision-greeting { margin:22px 0; padding:16px; border-radius:12px; background:#FFFCF6; color:#633B1C; line-height:1.7; text-align:center; white-space:pre-wrap; }
+.red-envelope-help { font-size:12px; line-height:1.7; color:#8A633F; }
+.red-envelope-card { background:#FFAB45 !important; color:#633B1C !important; border:1px solid rgba(255,255,255,.55); box-shadow:0 3px 10px rgba(225,139,48,.18); cursor:pointer; }
+.red-envelope-icon,.red-envelope-card-info strong,.red-envelope-card-info span,.red-envelope-greeting,.red-envelope-hint { color:#633B1C !important; }
+.red-envelope-card-footer { border-top-color:rgba(99,59,28,.2) !important; }
+.red-envelope-mini-menu { display:none; z-index:10060; padding:6px; border:1px solid #F2D7B5; border-radius:12px; background:#FFF3DF; box-shadow:0 8px 24px rgba(70,45,20,.16); }
+.red-envelope-mini-menu.open { display:block; }
+.red-envelope-mini-menu button { border:0; border-radius:8px; padding:9px 18px; background:#E9821F; color:#fff; cursor:pointer; }
+
+
+/* 用户确认的界面精简：移除开屏、声明、新手引导与批量发送入口 */
+#splash-declaration,
+#welcome-animation,
+#tour-overlay,
+#disclaimer-modal {
+    display: none !important;
+}
+#batch-btn,
+#batch-btn-extra,
+#batch-preview,
+.batch-preview,
+.batch-send-btn {
+    display: none !important;
+}
+
+/* 红包配色最终覆盖：阳光橙主色、奶油白底色、晴空蓝少量点缀 */
+.red-envelope-card,
+.red-envelope-card.red-envelope-card-own,
+.red-envelope-card.red-envelope-card-incoming {
+    background: #FFAB45 !important;
+    color: #633B1C !important;
+    border: 1px solid rgba(255,255,255,.62) !important;
+    box-shadow: 0 3px 10px rgba(225,139,48,.2) !important;
+}
+.red-envelope-card .red-envelope-icon,
+.red-envelope-card .red-envelope-card-info strong,
+.red-envelope-card .red-envelope-card-info span,
+.red-envelope-card .red-envelope-greeting,
+.red-envelope-card .red-envelope-hint {
+    color: #633B1C !important;
+    opacity: 1 !important;
+}
+.red-envelope-card .red-envelope-card-footer {
+    border-top-color: rgba(99,59,28,.2) !important;
+}
+.red-envelope-card .red-envelope-icon {
+    color: #4A9FE8 !important;
+}
+.red-envelope-dialog,
+.red-envelope-decision-greeting {
+    background: #FFF3DF !important;
+    color: #633B1C !important;
+}
+.red-envelope-dialog-actions #red-envelope-send,
+.red-envelope-dialog-actions #re-save,
+.red-envelope-dialog-actions #re-accept,
+.red-envelope-mini-menu button {
+    background: #E9821F !important;
+    border-color: #E9821F !important;
+    color: #fff !important;
+}
+
+#replay-tutorial-btn { display:none !important; }
+
+
+/* 红包视觉重制：以确认的参考图为准，仅作用于红包组件 */
+.message-red-envelope { max-width: min(86%, 390px); }
+.red-envelope-chat-wrap { width: min(100%, 360px); display:flex; flex-direction:column; gap:9px; }
+.red-envelope-intro { align-self:flex-start; max-width:92%; padding:10px 17px; border:1px solid rgba(242,215,181,.72); border-radius:22px; background:rgba(255,250,243,.96); color:#633B1C; font-size:14px; box-shadow:0 3px 12px rgba(130,91,48,.06); }
+.red-envelope-card.red-envelope-card-open { width:100%; min-height:92px; display:flex; align-items:center; gap:15px; padding:18px 20px; border:1px solid rgba(255,255,255,.72)!important; border-radius:24px; background:linear-gradient(135deg,#FFB45D 0%,#F58A43 100%)!important; color:#fff!important; box-shadow:0 8px 20px rgba(225,139,48,.17)!important; }
+.red-envelope-card-open .red-envelope-icon { width:46px; height:46px; display:grid; place-items:center; border-radius:13px; background:rgba(255,255,255,.22); color:#fff!important; font-size:28px; }
+.red-envelope-open-copy { display:flex; flex:1; min-width:0; flex-direction:column; gap:5px; color:#fff; }
+.red-envelope-open-copy strong { font-size:19px; line-height:1.2; color:#fff; }
+.red-envelope-open-copy small { font-size:13px; color:rgba(255,255,255,.92); }
+.red-envelope-chevron { font-size:32px; line-height:1; color:#fff; font-weight:300; }
+.red-envelope-card-own { cursor:default!important; }
+.red-envelope-result { width:min(100%,360px); box-sizing:border-box; padding:18px 20px 17px; border:1px solid #F5D8B8; border-radius:22px; background:linear-gradient(125deg,#FFF7ED 0%,#FCEBDD 72%,#F4F7FA 100%); color:#633B1C; box-shadow:0 5px 16px rgba(150,105,59,.08); position:relative; overflow:hidden; }
+.red-envelope-result:after { content:""; position:absolute; width:120px; height:120px; right:-54px; bottom:-65px; border-radius:50%; background:rgba(74,159,232,.12); pointer-events:none; }
+.red-envelope-result-title { display:flex; align-items:center; gap:9px; color:#633B1C; font-size:14px; line-height:1.5; }
+.red-envelope-result-icon { width:34px; height:34px; display:grid; place-items:center; border-radius:10px; background:#F18B48; color:#fff; font-size:17px; }
+.red-envelope-result-amount { display:block; margin:12px 0 7px; color:#E9824A; font-size:34px; line-height:1.15; letter-spacing:.2px; }
+.red-envelope-result-greeting { color:#704B3A; font-size:15px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+.red-envelope-modal { background:rgba(48,39,31,.26)!important; backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px); }
+.red-envelope-dialog.red-envelope-decision-dialog { width:min(100%,430px); min-height:330px; box-sizing:border-box; position:relative; padding:28px 24px 24px; border:1.5px solid #F0C99D; border-radius:30px; background:radial-gradient(ellipse at 0% 0%,rgba(74,159,232,.12),transparent 34%),radial-gradient(ellipse at 100% 100%,rgba(74,159,232,.13),transparent 28%),#FFFAF3!important; color:#633B1C!important; box-shadow:0 20px 55px rgba(105,75,43,.2); display:flex; align-items:center; flex-direction:column; gap:0; }
+.red-envelope-close { position:absolute; top:13px; right:17px; border:0; background:transparent; color:#8B8790; font-size:31px; line-height:1; cursor:pointer; }
+.red-envelope-decor { display:flex; align-items:center; justify-content:center; gap:20px; margin:0 0 13px; color:#F4B65F; font-size:27px; }
+.red-envelope-seal { width:68px; height:68px; display:grid; place-items:center; border:2px solid #F5D3AD; border-radius:50%; background:#FFF0DF; color:#E9821F; font-size:30px; box-shadow:0 3px 10px rgba(225,139,48,.08); }
+.red-envelope-decision-dialog h2 { max-width:100%; margin:0; color:#292421; text-align:center; font-size:21px; line-height:1.45; font-weight:600; }
+.red-envelope-divider { width:72%; height:1px; margin:16px 0 13px; background:linear-gradient(90deg,transparent,#F1D4B5,transparent); text-align:center; color:#F0B45E; }
+.red-envelope-divider span { position:relative; top:-13px; padding:0 8px; background:#FFFAF3; }
+.red-envelope-decision-greeting { width:100%; box-sizing:border-box; margin:0 0 22px; padding:12px 15px; border-radius:28px; background:#FCECDD!important; color:#765846!important; font-size:17px; line-height:1.55; text-align:center; white-space:pre-wrap; overflow-wrap:anywhere; }
+.red-envelope-dialog-actions.red-envelope-decision-actions { width:100%; display:flex; gap:12px; margin:0; }
+.red-envelope-decision-actions button { flex:1; min-height:52px; border:1.5px solid #F0C99D; border-radius:28px; background:#FFFAF3; color:#D8793F; font-size:17px; font-weight:600; }
+.red-envelope-decision-actions #re-accept { background:linear-gradient(110deg,#F59A4D,#E9821F)!important; border-color:#E9821F!important; color:#fff!important; }
+@media (max-width:480px) {
+ .message-red-envelope { max-width:90%; }
+ .red-envelope-card.red-envelope-card-open { min-height:82px; padding:15px 16px; border-radius:20px; }
+ .red-envelope-dialog.red-envelope-decision-dialog { padding:26px 18px 20px; border-radius:25px; }
+ .red-envelope-decision-dialog h2 { font-size:19px; }
+ .red-envelope-decision-greeting { font-size:15px; }
+ .red-envelope-decision-actions button { min-height:48px; font-size:15px; }
+ .red-envelope-result-amount { font-size:31px; }
+}
+
+
+/* 红包卡片移动端尺寸收紧：与普通聊天气泡比例一致 */
+.message-red-envelope { width:fit-content; max-width:min(76vw,300px)!important; }
+.message-red-envelope .red-envelope-chat-wrap { width:min(100%,280px); max-width:100%; }
+.message-red-envelope .red-envelope-intro { padding:7px 12px; font-size:13px; border-radius:18px; }
+.message-red-envelope .red-envelope-card.red-envelope-card-open { box-sizing:border-box; width:100%; min-height:72px; padding:12px 14px; gap:11px; border-radius:18px; }
+.message-red-envelope .red-envelope-card-open .red-envelope-icon { width:38px; height:38px; flex:0 0 38px; border-radius:11px; font-size:23px; }
+.message-red-envelope .red-envelope-open-copy strong { font-size:17px; }
+.message-red-envelope .red-envelope-open-copy small { font-size:12px; }
+.message-red-envelope .red-envelope-chevron { font-size:26px; }
+.message-red-envelope .red-envelope-result { box-sizing:border-box; width:min(100%,280px); padding:13px 15px 12px; border-radius:18px; }
+.message-red-envelope .red-envelope-result-title { gap:8px; font-size:13px; }
+.message-red-envelope .red-envelope-result-icon { width:30px; height:30px; flex:0 0 30px; font-size:15px; }
+.message-red-envelope .red-envelope-result-amount { margin:9px 0 6px; font-size:clamp(21px,6vw,28px); line-height:1.2; overflow-wrap:anywhere; word-break:break-word; }
+.message-red-envelope .red-envelope-result-greeting { font-size:14px; line-height:1.5; }
+@media (max-width:480px) {
+ .message-red-envelope { max-width:min(76vw,280px)!important; }
+ .message-red-envelope .red-envelope-chat-wrap,
+ .message-red-envelope .red-envelope-result { width:100%; max-width:100%; }
+ .message-red-envelope .red-envelope-card.red-envelope-card-open { min-height:68px; padding:11px 12px; }
+}
+
+
+/* 红包设置弹窗：限制高度并允许内部滚动，底部操作按钮始终可达 */
+#red-envelope-settings.red-envelope-modal {
+  align-items: flex-start;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+#red-envelope-settings .red-envelope-dialog {
+  width: min(100%, 520px);
+  max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 24px));
+  margin: auto 0;
+  padding: 18px 18px 14px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  gap: 10px;
+}
+#red-envelope-settings .red-envelope-dialog-head {
+  position: sticky;
+  top: -18px;
+  z-index: 2;
+  padding: 8px 0 10px;
+  margin: -8px 0 2px;
+  background: #FFF3DF;
+}
+#red-envelope-settings .red-envelope-dialog label {
+  margin: 5px 0;
+  line-height: 1.45;
+}
+#red-envelope-settings .red-envelope-dialog input {
+  min-height: 44px;
+  padding: 9px 12px;
+  font-size: 16px;
+}
+#red-envelope-settings .red-envelope-dialog-actions {
+  position: sticky;
+  bottom: -14px;
+  z-index: 2;
+  padding: 12px 0 max(4px, env(safe-area-inset-bottom));
+  margin: 2px 0 -14px;
+  background: linear-gradient(to bottom, rgba(255,243,223,.92), #FFF3DF 24%);
+}
+#red-envelope-settings .red-envelope-dialog-actions button {
+  min-height: 46px;
+}
+@media (max-width: 480px) {
+  #red-envelope-settings.red-envelope-modal { padding-left: 10px; padding-right: 10px; }
+  #red-envelope-settings .red-envelope-dialog {
+    width: 100%;
+    max-height: calc(100dvh - max(20px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 20px));
+    padding: 14px 14px 10px;
+    border-radius: 18px;
+    gap: 8px;
+  }
+  #red-envelope-settings .red-envelope-dialog-head { top: -14px; }
+  #red-envelope-settings .red-envelope-dialog-actions { bottom: -10px; margin-bottom: -10px; }
+}
+
+
+/* 红包卡片进一步缩小：减少聊天记录中的视觉占用 */
+.message-red-envelope { max-width: min(68vw, 248px) !important; }
+.message-red-envelope .red-envelope-chat-wrap { width: min(100%, 220px) !important; }
+.message-red-envelope .red-envelope-intro { padding: 6px 10px; font-size: 12px; }
+.message-red-envelope .red-envelope-card.red-envelope-card-open {
+  min-height: 58px;
+  padding: 9px 10px;
+  gap: 8px;
+  border-radius: 15px;
+}
+.message-red-envelope .red-envelope-card-open .red-envelope-icon {
+  width: 31px; height: 31px; flex-basis: 31px; border-radius: 9px; font-size: 19px;
+}
+.message-red-envelope .red-envelope-open-copy { gap: 3px; }
+.message-red-envelope .red-envelope-open-copy strong { font-size: 15px; }
+.message-red-envelope .red-envelope-open-copy small { font-size: 11px; }
+.message-red-envelope .red-envelope-chevron { font-size: 22px; }
+.message-red-envelope .red-envelope-result {
+  width: min(100%, 220px) !important;
+  padding: 10px 12px;
+  border-radius: 15px;
+}
+.message-red-envelope .red-envelope-result-title { gap: 7px; font-size: 12px; }
+.message-red-envelope .red-envelope-result-icon {
+  width: 26px; height: 26px; flex-basis: 26px; border-radius: 8px; font-size: 13px;
+}
+.message-red-envelope .red-envelope-result-amount {
+  margin: 7px 0 5px;
+  font-size: clamp(20px, 5.4vw, 24px);
+}
+.message-red-envelope .red-envelope-result-greeting { font-size: 12px; line-height: 1.45; }
+@media (max-width: 480px) {
+  .message-red-envelope { max-width: min(68vw, 230px) !important; }
+  .message-red-envelope .red-envelope-chat-wrap,
+  .message-red-envelope .red-envelope-result { width: 100% !important; max-width: 100%; }
+  .message-red-envelope .red-envelope-card.red-envelope-card-open { min-height: 56px; padding: 8px 9px; }
+}
+
+
+/* 红包设置属于普通设置界面：颜色跟随当前主题，不使用红包卡片的橙蓝专属配色 */
+#red-envelope-settings .red-envelope-dialog {
+  background: var(--secondary-bg) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-color);
+}
+#red-envelope-settings .red-envelope-dialog-head,
+#red-envelope-settings .red-envelope-dialog-head button,
+#red-envelope-settings .red-envelope-dialog label,
+#red-envelope-settings .red-envelope-help { color: var(--text-primary); }
+#red-envelope-settings .red-envelope-dialog-head { background: var(--secondary-bg) !important; }
+#red-envelope-settings .red-envelope-dialog input {
+  background: var(--primary-bg) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-color) !important;
+}
+#red-envelope-settings .red-envelope-dialog-actions { background: var(--secondary-bg) !important; }
+#red-envelope-settings .red-envelope-dialog-actions button {
+  background: var(--primary-bg);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+#red-envelope-settings .red-envelope-dialog-actions #re-save {
+  background: var(--accent-color);
+  border-color: var(--accent-color);
+  color: #fff;
+}
+
+
+/* 红包设置保存按钮沿用当前主题的普通次要按钮样式；不影响红包发送/领取按钮 */
+#red-envelope-settings .red-envelope-dialog-actions #re-save {
+  background: var(--primary-bg) !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-primary) !important;
+}
+
+
+/* 礼物系统：紧凑卡片与主题自适应弹窗 */
+.message-gift { max-width:min(76vw,260px); }
+.message-gift .gift-chat-card { width:min(100%,218px); box-sizing:border-box; padding:9px 11px; border:1px solid var(--border-color); border-radius:13px; background:var(--secondary-bg); color:var(--text-primary); box-shadow:0 2px 7px rgba(0,0,0,.06); cursor:pointer; }
+.gift-chat-sender { margin-bottom:5px; color:var(--text-secondary); font-size:10px; line-height:1.2; }
+.gift-chat-card-head { display:flex; align-items:center; gap:9px; min-width:0; }
+.gift-chat-art { width:36px; height:36px; flex:0 0 36px; object-fit:cover; border-radius:9px; }
+.gift-chat-emoji { display:grid; place-items:center; background:rgba(255,171,69,.16); font-size:23px; }
+.gift-chat-card-copy { display:flex; flex:1; min-width:0; flex-direction:column; gap:3px; }
+.gift-chat-card-copy strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; color:var(--text-primary); }
+.gift-chat-card-copy small { font-size:10px; color:var(--text-secondary); }
+.gift-chat-card-mark { font-size:15px; flex-shrink:0; }
+.gift-chat-card-greeting { margin-top:7px; padding-top:6px; border-top:1px solid var(--border-color); color:var(--text-secondary); font-size:11px; line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+.gift-modal { display:none; position:fixed; inset:0; z-index:100020; align-items:center; justify-content:center; padding:14px; box-sizing:border-box; background:rgba(0,0,0,.42); }
+.gift-modal.open { display:flex; }
+.gift-dialog { width:min(420px,100%); max-height:min(82dvh,720px); overflow:hidden; display:flex; flex-direction:column; gap:12px; padding:16px; box-sizing:border-box; border:1px solid var(--border-color); border-radius:18px; background:var(--secondary-bg); color:var(--text-primary); box-shadow:0 14px 42px rgba(0,0,0,.2); }
+.gift-dialog-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-shrink:0; }
+.gift-dialog-head strong { font-size:16px; color:var(--text-primary); }
+.gift-dialog-head small { display:block; margin-top:3px; font-size:11px; color:var(--text-secondary); }
+.gift-dialog-head button { border:0; background:transparent; color:var(--text-secondary); font-size:23px; padding:2px 6px; }
+.gift-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; flex-shrink:0; }
+.gift-tabs button { min-width:0; padding:8px 3px; border:1px solid var(--border-color); border-radius:9px; background:var(--primary-bg); color:var(--text-secondary); font-size:11px; }
+.gift-tabs button.active { border-color:#E9821F; background:rgba(255,171,69,.16); color:var(--text-primary); font-weight:700; }
+.gift-center-list,.gift-manager-list,.gift-settings-body,#gift-manager-content { min-height:0; overflow:auto; overscroll-behavior:contain; }
+.gift-center-list { display:flex; flex-direction:column; gap:7px; }
+.gift-list-item { width:100%; display:flex; align-items:center; gap:10px; padding:9px; border:1px solid var(--border-color); border-radius:12px; background:var(--primary-bg); color:var(--text-primary); text-align:left; }
+.gift-list-art,.gift-manager-art { width:39px; height:39px; flex:0 0 39px; object-fit:cover; border-radius:10px; }
+.gift-list-copy { display:flex; flex:1; min-width:0; flex-direction:column; gap:3px; }
+.gift-list-copy strong { font-size:13px; }
+.gift-list-copy small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text-secondary); font-size:10px; }
+.gift-list-copy em { color:#E9821F; font-size:10px; font-style:normal; }
+.gift-list-arrow { color:var(--text-secondary); font-size:20px; }
+.gift-empty { padding:30px 12px; text-align:center; color:var(--text-secondary); }
+.gift-empty span { font-size:30px; }
+.gift-empty p,.gift-empty-text { margin:8px 0; color:var(--text-secondary); font-size:12px; text-align:center; }
+.gift-send-preview,.gift-decision-item { display:flex; align-items:center; justify-content:center; gap:12px; padding:10px; border-radius:12px; background:var(--primary-bg); }
+.gift-art { width:54px; height:54px; object-fit:cover; border-radius:12px; }
+.gift-emoji { display:grid; place-items:center; background:rgba(255,171,69,.16); font-size:35px; }
+.gift-decision-item { justify-content:flex-start; }
+.gift-decision-item div { display:flex; flex-direction:column; gap:4px; }
+.gift-decision-item small { color:var(--text-secondary); font-size:11px; }
+.gift-dialog label { display:flex; flex-direction:column; gap:6px; color:var(--text-secondary); font-size:12px; }
+.gift-dialog input:not([type=checkbox]):not([type=file]),.gift-dialog textarea { width:100%; box-sizing:border-box; padding:9px 10px; border:1px solid var(--border-color); border-radius:9px; outline:none; background:var(--primary-bg); color:var(--text-primary); font:inherit; font-size:13px; }
+.gift-dialog textarea { resize:vertical; }
+.gift-decision-greeting { margin:0; padding:10px; border-radius:10px; background:var(--primary-bg); color:var(--text-primary); font-size:13px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+.gift-actions { display:flex; gap:8px; flex-shrink:0; }
+.gift-actions button,.gift-primary-btn { flex:1; min-height:38px; padding:8px 12px; border:1px solid var(--border-color); border-radius:10px; background:var(--primary-bg); color:var(--text-primary); font-size:12px; }
+.gift-actions .gift-primary-btn,.gift-primary-btn { border-color:#E9821F; background:#E9821F; color:#fff; }
+.gift-manager-dialog { max-height:86dvh; }
+.gift-manager-form { display:flex; flex-direction:column; gap:9px; padding:2px 0 10px; }
+.gift-manager-form .gift-actions { margin-top:3px; }
+.gift-upload-label input { font-size:11px; }
+.gift-checks { display:flex; flex-wrap:wrap; gap:14px; }
+.gift-checks label,.gift-toggle { display:flex!important; flex-direction:row!important; align-items:center; gap:7px!important; color:var(--text-primary)!important; }
+.gift-manager-list { display:flex; flex-direction:column; gap:7px; }
+.gift-manager-row { display:flex; align-items:center; gap:7px; padding:7px; border:1px solid var(--border-color); border-radius:10px; background:var(--primary-bg); }
+.gift-manager-row span { flex:1; min-width:0; overflow-wrap:anywhere; font-size:12px; color:var(--text-primary); }
+.gift-manager-row button { padding:6px 8px; border:1px solid var(--border-color); border-radius:8px; background:var(--secondary-bg); color:var(--text-secondary); font-size:10px; }
+.gift-settings-body { display:flex; flex-direction:column; gap:11px; padding:2px 1px; }
+.gift-allowed-list { display:flex; flex-direction:column; gap:8px; padding:10px; border:1px solid var(--border-color); border-radius:10px; }
+.gift-allowed-list strong { font-size:12px; }
+.gift-allowed-list label { display:flex; flex-direction:row; align-items:center; gap:7px; }
+.gift-settings-actions { padding-top:9px; border-top:1px solid var(--border-color); }
+@media(max-width:420px) {
+ .gift-dialog { padding:13px; border-radius:15px; }
+ .gift-tabs button { font-size:10px; }
+ .message-gift .gift-chat-card { width:min(100%,205px); }
+}
+
+.red-envelope-mini-menu.open { display:flex; flex-direction:column; gap:4px; }
+.red-envelope-mini-menu button { display:block; width:100%; white-space:nowrap; text-align:left; }
+
+
+/* 礼物系统统一跟随当前主题，不使用专属橙蓝强调色 */
+.gift-chat-emoji { background:var(--primary-bg); }
+.gift-tabs button.active { border-color:var(--accent-color); background:var(--primary-bg); color:var(--text-primary); }
+.gift-list-copy em { color:var(--text-secondary); }
+.gift-actions .gift-primary-btn,.gift-primary-btn { border-color:var(--border-color); background:var(--primary-bg); color:var(--text-primary); }
+.gift-list-item:focus-visible,.gift-actions button:focus-visible,.gift-primary-btn:focus-visible,.gift-tabs button:focus-visible { outline:2px solid var(--accent-color); outline-offset:2px; }
