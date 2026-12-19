@@ -1477,6 +1477,38 @@ const addMessage = (message) => {
             (function(){try{if(window._typingIndicatorAutoHideTimer){clearTimeout(window._typingIndicatorAutoHideTimer);window._typingIndicatorAutoHideTimer=null;}}catch(e){}var _tiW=document.getElementById('typing-indicator-wrapper');if(_tiW){var _tiInner=_tiW.querySelector('.typing-indicator');if(_tiInner){_tiInner.classList.add('hiding');setTimeout(function(){_tiW.style.display='none';if(_tiInner)_tiInner.classList.remove('hiding');},240);}else{_tiW.style.display='none';}}})();
         };
 
+        window._schedulePartnerResponseForUserMessage = function(options = {}) {
+            const isChoice = options.isChoice === true;
+            if (window._pendingReplyTimer) clearTimeout(window._pendingReplyTimer);
+            window._pendingReplyTimer = null;
+            const clearPendingSpecials = () => { window._pendingPartnerRedEnvelope = null; window._pendingPartnerGift = null; };
+            if (!isChoice) {
+                if (typeof window.maybeSendRandomRedEnvelope === 'function') window.maybeSendRandomRedEnvelope();
+                if (typeof window.maybeSendRandomGift === 'function') window.maybeSendRandomGift();
+                const unreadChance = Math.max(0, Math.min(0.5, Number(settings.partnerUnreadChance ?? 0.1)));
+                if (Math.random() < unreadChance) { clearPendingSpecials(); return; }
+                const noReplyChance = Math.max(0, Math.min(1, Number(settings.readNoReplyChance) || 0));
+                if (settings.allowReadNoReply && Math.random() < noReplyChance) {
+                    const readDelay = 1500 + Math.random() * 2500;
+                    setTimeout(() => { let changed = false; messages.forEach(msg => { if (msg.sender === 'user' && msg.status !== 'read') { msg.status = 'read'; changed = true; } }); if (changed) { _updateReadReceiptsDOM(); throttledSaveData(); } }, readDelay);
+                    clearPendingSpecials(); return;
+                }
+            }
+            const delayRange = Math.max(0, Number(settings.replyDelayMax) - Number(settings.replyDelayMin));
+            const randomDelay = Math.max(0, Number(settings.replyDelayMin) || 0) + Math.random() * delayRange;
+            const readDelay = 1500 + Math.random() * 2500;
+            setTimeout(() => { let changed = false; messages.forEach(msg => { if (msg.sender === 'user' && msg.status !== 'read') { msg.status = 'read'; changed = true; } }); if (changed) { _updateReadReceiptsDOM(); throttledSaveData(); } }, readDelay);
+            if (settings.typingIndicatorEnabled) {
+                const tiWrapper = document.getElementById('typing-indicator-wrapper');
+                const tiLabel = document.getElementById('typing-indicator-label');
+                const tiAvatar = document.getElementById('typing-indicator-avatar');
+                if (tiLabel) tiLabel.textContent = (settings.partnerName || '对方') + ' 正在输入';
+                if (tiWrapper) { positionTypingIndicator(); tiWrapper.style.display = 'block'; }
+                if (tiAvatar) { const partnerImg = DOMElements.partner.avatar.querySelector('img'); tiAvatar.innerHTML = partnerImg ? '<img src="' + partnerImg.src + '">' : '<i class="fas fa-user"></i>'; }
+                if (DOMElements.chatContainer) DOMElements.chatContainer.scrollTop = DOMElements.chatContainer.scrollHeight;
+            }
+            window._pendingReplyTimer = setTimeout(() => { window._pendingReplyTimer = null; simulateReply(); }, randomDelay);
+        };
         function sendMessage(textOverride = null, type = 'normal') {
             const text = textOverride || DOMElements.messageInput.value.trim();
             const imageFile = DOMElements.imageInput.files[0];
@@ -1536,61 +1568,14 @@ const addMessage = (message) => {
                 }
 
                 addMessage(messageData);
-                if (type === 'normal' && !isBatchMode && typeof window.maybeSendRandomRedEnvelope === 'function') {
-                    window.maybeSendRandomRedEnvelope();
-                }
-                if (type === 'normal' && !isBatchMode && typeof window.maybeSendRandomGift === 'function') {
-                    window.maybeSendRandomGift();
+                if (!isBatchMode && type === 'normal') {
+                    const isChoiceMessage = messageData.type === 'choice_prompt';
+                    window._schedulePartnerResponseForUserMessage({ isChoice: isChoiceMessage });
                 }
                 if (type !== 'system') playSound('send');
                 currentReplyTo = null;
                 updateReplyPreview();
 
-if (!isBatchMode && type === 'normal') {
-    const delayRange = settings.replyDelayMax - settings.replyDelayMin;
-    const randomDelay = settings.replyDelayMin + Math.random() * delayRange;
-
-    const chance = Math.max(0, Math.min(1, Number(settings.readNoReplyChance) || 0));
-    const hasPendingDecision = !!window._pendingDecisionChoice;
-    const shouldIgnore = !hasPendingDecision && settings.allowReadNoReply && (Math.random() < chance);
-
-    const readDelay = 1500 + Math.random() * 2500;
-                setTimeout(() => {
-        let changed = false;
-        messages.forEach(msg => {
-            if (msg.sender === 'user' && msg.status !== 'read') {
-                msg.status = 'read';
-                changed = true;
-            }
-        });
-        if (changed) { _updateReadReceiptsDOM(); throttledSaveData(); }
-    }, readDelay);
-
-    if (window._pendingReplyTimer) clearTimeout(window._pendingReplyTimer);
-    window._pendingReplyTimer = null;
-
-            if (!shouldIgnore) {
-        if (settings.typingIndicatorEnabled) {
-            const tiWrapper = document.getElementById('typing-indicator-wrapper');
-            const tiLabel = document.getElementById('typing-indicator-label');
-            const tiAvatar = document.getElementById('typing-indicator-avatar');
-            if (tiLabel) tiLabel.textContent = (settings.partnerName || '对方') + ' 正在输入';
-            if (tiWrapper) { 
-                positionTypingIndicator(); 
-                tiWrapper.style.display = 'block'; 
-            }
-            if (tiAvatar) {
-                const partnerImg = DOMElements.partner.avatar.querySelector('img');
-                tiAvatar.innerHTML = partnerImg ? `<img src="${partnerImg.src}">` : '<i class="fas fa-user"></i>';
-            }
-            if (DOMElements.chatContainer) DOMElements.chatContainer.scrollTop = DOMElements.chatContainer.scrollHeight;
-        }
-        window._pendingReplyTimer = setTimeout(() => {
-            window._pendingReplyTimer = null;
-            simulateReply();
-        }, randomDelay);
-    }
-}
 };
 
             if (imageFile) {
