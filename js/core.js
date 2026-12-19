@@ -1482,6 +1482,7 @@ const addMessage = (message) => {
             if (window._pendingReplyTimer) clearTimeout(window._pendingReplyTimer);
             window._pendingReplyTimer = null;
             const clearPendingSpecials = () => { window._pendingPartnerRedEnvelope = null; window._pendingPartnerGift = null; };
+            if (isChoice) clearPendingSpecials();
             if (!isChoice) {
                 if (typeof window.maybeSendRandomRedEnvelope === 'function') window.maybeSendRandomRedEnvelope();
                 if (typeof window.maybeSendRandomGift === 'function') window.maybeSendRandomGift();
