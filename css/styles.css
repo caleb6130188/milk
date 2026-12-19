@@ -10914,7 +10914,7 @@
 .red-envelope-icon,.red-envelope-card-info strong,.red-envelope-card-info span,.red-envelope-greeting,.red-envelope-hint { color:#633B1C !important; }
 .red-envelope-card-footer { border-top-color:rgba(99,59,28,.2) !important; }
 .red-envelope-mini-menu { display:none; position:fixed; z-index:10060; min-width:112px; box-sizing:border-box; padding:6px; border:1px solid var(--border-color); border-radius:12px; background:var(--secondary-bg); color:var(--text-primary); box-shadow:0 8px 24px rgba(0,0,0,.16); }
-.red-envelope-mini-menu.open { display:flex; flex-direction:column; gap:4px; }
+.red-envelope-mini-menu.open { display:flex; flex-direction:column; gap:4px; max-height:calc(100vh - 16px); overflow-y:auto; overscroll-behavior:contain; }
 .red-envelope-mini-menu button { display:block; width:100%; border:1px solid var(--border-color); border-radius:8px; padding:9px 14px; background:var(--primary-bg); color:var(--text-primary); cursor:pointer; text-align:left; white-space:nowrap; }
 .red-envelope-mini-menu button:active,.red-envelope-mini-menu button:focus-visible { border-color:var(--accent-color); background:rgba(var(--accent-color-rgb),.12); outline:none; }
 
