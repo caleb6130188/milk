@@ -1477,6 +1477,39 @@ const addMessage = (message) => {
             (function(){try{if(window._typingIndicatorAutoHideTimer){clearTimeout(window._typingIndicatorAutoHideTimer);window._typingIndicatorAutoHideTimer=null;}}catch(e){}var _tiW=document.getElementById('typing-indicator-wrapper');if(_tiW){var _tiInner=_tiW.querySelector('.typing-indicator');if(_tiInner){_tiInner.classList.add('hiding');setTimeout(function(){_tiW.style.display='none';if(_tiInner)_tiInner.classList.remove('hiding');},240);}else{_tiW.style.display='none';}}})();
         };
 
+        window._schedulePartnerResponseForUserMessage = function(options = {}) {
+            const isChoice = options.isChoice === true;
+            if (window._pendingReplyTimer) clearTimeout(window._pendingReplyTimer);
+            window._pendingReplyTimer = null;
+            const clearPendingSpecials = () => { window._pendingPartnerRedEnvelope = null; window._pendingPartnerGift = null; };
+            if (isChoice) clearPendingSpecials();
+            if (!isChoice) {
+                if (typeof window.maybeSendRandomRedEnvelope === 'function') window.maybeSendRandomRedEnvelope();
+                if (typeof window.maybeSendRandomGift === 'function') window.maybeSendRandomGift();
+                const unreadChance = Math.max(0, Math.min(0.5, Number(settings.partnerUnreadChance ?? 0.1)));
+                if (Math.random() < unreadChance) { clearPendingSpecials(); return; }
+                const noReplyChance = Math.max(0, Math.min(1, Number(settings.readNoReplyChance) || 0));
+                if (settings.allowReadNoReply && Math.random() < noReplyChance) {
+                    const readDelay = 1500 + Math.random() * 2500;
+                    setTimeout(() => { let changed = false; messages.forEach(msg => { if (msg.sender === 'user' && msg.status !== 'read') { msg.status = 'read'; changed = true; } }); if (changed) { _updateReadReceiptsDOM(); throttledSaveData(); } }, readDelay);
+                    clearPendingSpecials(); return;
+                }
+            }
+            const delayRange = Math.max(0, Number(settings.replyDelayMax) - Number(settings.replyDelayMin));
+            const randomDelay = Math.max(0, Number(settings.replyDelayMin) || 0) + Math.random() * delayRange;
+            const readDelay = 1500 + Math.random() * 2500;
+            setTimeout(() => { let changed = false; messages.forEach(msg => { if (msg.sender === 'user' && msg.status !== 'read') { msg.status = 'read'; changed = true; } }); if (changed) { _updateReadReceiptsDOM(); throttledSaveData(); } }, readDelay);
+            if (settings.typingIndicatorEnabled) {
+                const tiWrapper = document.getElementById('typing-indicator-wrapper');
+                const tiLabel = document.getElementById('typing-indicator-label');
+                const tiAvatar = document.getElementById('typing-indicator-avatar');
+                if (tiLabel) tiLabel.textContent = (settings.partnerName || '对方') + ' 正在输入';
+                if (tiWrapper) { positionTypingIndicator(); tiWrapper.style.display = 'block'; }
+                if (tiAvatar) { const partnerImg = DOMElements.partner.avatar.querySelector('img'); tiAvatar.innerHTML = partnerImg ? '<img src="' + partnerImg.src + '">' : '<i class="fas fa-user"></i>'; }
+                if (DOMElements.chatContainer) DOMElements.chatContainer.scrollTop = DOMElements.chatContainer.scrollHeight;
+            }
+            window._pendingReplyTimer = setTimeout(() => { window._pendingReplyTimer = null; simulateReply(); }, randomDelay);
+        };
         function sendMessage(textOverride = null, type = 'normal') {
             const text = textOverride || DOMElements.messageInput.value.trim();
             const imageFile = DOMElements.imageInput.files[0];
@@ -1536,61 +1569,14 @@ const addMessage = (message) => {
                 }
 
                 addMessage(messageData);
-                if (type === 'normal' && !isBatchMode && typeof window.maybeSendRandomRedEnvelope === 'function') {
-                    window.maybeSendRandomRedEnvelope();
-                }
-                if (type === 'normal' && !isBatchMode && typeof window.maybeSendRandomGift === 'function') {
-                    window.maybeSendRandomGift();
+                if (!isBatchMode && type === 'normal') {
+                    const isChoiceMessage = messageData.type === 'choice_prompt';
+                    window._schedulePartnerResponseForUserMessage({ isChoice: isChoiceMessage });
                 }
                 if (type !== 'system') playSound('send');
                 currentReplyTo = null;
                 updateReplyPreview();
 
-if (!isBatchMode && type === 'normal') {
-    const delayRange = settings.replyDelayMax - settings.replyDelayMin;
-    const randomDelay = settings.replyDelayMin + Math.random() * delayRange;
-
-    const chance = Math.max(0, Math.min(1, Number(settings.readNoReplyChance) || 0));
-    const hasPendingDecision = !!window._pendingDecisionChoice;
-    const shouldIgnore = !hasPendingDecision && settings.allowReadNoReply && (Math.random() < chance);
-
-    const readDelay = 1500 + Math.random() * 2500;
-                setTimeout(() => {
-        let changed = false;
-        messages.forEach(msg => {
-            if (msg.sender === 'user' && msg.status !== 'read') {
-                msg.status = 'read';
-                changed = true;
-            }
-        });
-        if (changed) { _updateReadReceiptsDOM(); throttledSaveData(); }
-    }, readDelay);
-
-    if (window._pendingReplyTimer) clearTimeout(window._pendingReplyTimer);
-    window._pendingReplyTimer = null;
-
-            if (!shouldIgnore) {
-        if (settings.typingIndicatorEnabled) {
-            const tiWrapper = document.getElementById('typing-indicator-wrapper');
-            const tiLabel = document.getElementById('typing-indicator-label');
-            const tiAvatar = document.getElementById('typing-indicator-avatar');
-            if (tiLabel) tiLabel.textContent = (settings.partnerName || '对方') + ' 正在输入';
-            if (tiWrapper) { 
-                positionTypingIndicator(); 
-                tiWrapper.style.display = 'block'; 
-            }
-            if (tiAvatar) {
-                const partnerImg = DOMElements.partner.avatar.querySelector('img');
-                tiAvatar.innerHTML = partnerImg ? `<img src="${partnerImg.src}">` : '<i class="fas fa-user"></i>';
-            }
-            if (DOMElements.chatContainer) DOMElements.chatContainer.scrollTop = DOMElements.chatContainer.scrollHeight;
-        }
-        window._pendingReplyTimer = setTimeout(() => {
-            window._pendingReplyTimer = null;
-            simulateReply();
-        }, randomDelay);
-    }
-}
 };
 
             if (imageFile) {
@@ -1759,6 +1745,13 @@ if (!isBatchMode && type === 'normal') {
                     addMessage({ id: Date.now(), sender: settings.partnerName || '对方', text: answerText, timestamp: new Date(), status: 'received', favorited: false, note: null, replyTo: null, type: 'choice_result', choiceData: { question: pendingDecision.question, options: pendingDecision.options, selected, mode: pendingDecision.mode } });
                     if (typeof window._sendPartnerNotification === 'function') window._sendPartnerNotification(settings.partnerName || '对方', answerText);
                     if (typeof playSound === 'function') playSound('message');
+                    // 选择结果不受已读不回影响；结果发出后，独立随机决定是否继续普通聊天。
+                    if (Math.random() < 0.5) {
+                        const followRange = Math.max(0, Number(settings.replyDelayMax) - Number(settings.replyDelayMin));
+                        const followDelay = Math.max(0, Number(settings.replyDelayMin) || 0) + Math.random() * followRange;
+                        if (settings.typingIndicatorEnabled) showTypingIndicator();
+                        window.setTimeout(() => window.simulateReply(), followDelay);
+                    }
                 }, answerDelay);
                 return;
             }
@@ -1792,9 +1785,17 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
             const countMax = Math.max(countMin, Math.min(20, Number(settings.partnerReplyCountMax) || 3));
             const replyCount = countMin + Math.floor(Math.random() * (countMax - countMin + 1));
             const pendingEnvelope = window._pendingPartnerRedEnvelope || null;
+            const pendingGift = window._pendingPartnerGift || null;
             window._pendingPartnerRedEnvelope = null;
-            const envelopeSlot = pendingEnvelope ? Math.floor(Math.random() * replyCount) : -1;
-            if ((!customReplies || customReplies.length === 0) && !pendingEnvelope) {
+            window._pendingPartnerGift = null;
+            const responseSlots = Array(replyCount).fill('normal');
+            const specialSlots = [];
+            if (pendingEnvelope) specialSlots.push('envelope');
+            if (pendingGift) specialSlots.push('gift');
+            for (let i = specialSlots.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [specialSlots[i], specialSlots[j]] = [specialSlots[j], specialSlots[i]]; }
+            specialSlots.slice(0, replyCount).forEach(kind => { const available = responseSlots.map((value, index) => value === 'normal' ? index : -1).filter(index => index >= 0); if (available.length) responseSlots[available[Math.floor(Math.random() * available.length)]] = kind; });
+            const hasNormalSlots = responseSlots.includes('normal');
+            if ((!customReplies || customReplies.length === 0) && !responseSlots.some(slot => slot !== 'normal')) {
                 showNotification('回复库为空，请先到「自定义回复」中添加内容', 'info', 3500);
                 return;
             }
@@ -1812,7 +1813,10 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 .filter(r => !disabledItemsOnce.has(r) && !disabledGroupItemsOnce.has(r))
                 .map(r => String(r || '').trim())
                 .filter(Boolean);
-            if (!replyPoolOnce.length && !pendingEnvelope) {
+            if (!replyPoolOnce.length && hasNormalSlots) {
+                for (let i = responseSlots.length - 1; i >= 0; i--) if (responseSlots[i] === 'normal') responseSlots.splice(i, 1);
+            }
+            if (!responseSlots.length) {
                 showNotification('回复库可用内容为空（可能被分组禁用或屏蔽），请到「自定义回复」中调整', 'info', 4000);
                 return;
             }
@@ -1823,14 +1827,19 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
             const recentUserMsgs = settings.replyEnabled
                 ? messages.filter(m => m.sender === 'user' && m.text).slice(-10)
                 : [];
-            for (let i = 0; i < replyCount; i++) {
+            for (let i = 0; i < responseSlots.length; i++) {
                 const delayRange = settings.replyDelayMax - settings.replyDelayMin;
                 delay += settings.replyDelayMin + Math.random() * delayRange;
                 setTimeout(() => {
                     try {
-                    if (i === envelopeSlot && pendingEnvelope) {
+                    if (responseSlots[i] === 'envelope' && pendingEnvelope) {
                         if (typeof window.addPartnerRedEnvelope === 'function') window.addPartnerRedEnvelope(pendingEnvelope.amount, pendingEnvelope.greeting);
-                        if (i === replyCount - 1) { const ti=document.getElementById('typing-indicator-wrapper'); if(ti)ti.style.display='none'; }
+                        if (i === responseSlots.length - 1) { const ti=document.getElementById('typing-indicator-wrapper'); if(ti)ti.style.display='none'; }
+                        return;
+                    }
+                    if (responseSlots[i] === 'gift' && pendingGift) {
+                        if (typeof window.addPartnerGift === 'function') window.addPartnerGift(pendingGift.gift, pendingGift.greeting);
+                        if (i === responseSlots.length - 1) { const ti=document.getElementById('typing-indicator-wrapper'); if(ti)ti.style.display='none'; }
                         return;
                     }
                     const replyPool = replyPoolOnce;
@@ -1843,7 +1852,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                             break;
                         }
                     }
-                    if (!replyText && i === replyCount - 1) {
+                    if (!replyText && i === responseSlots.length - 1) {
                         (function(){try{if(window._typingIndicatorAutoHideTimer){clearTimeout(window._typingIndicatorAutoHideTimer);window._typingIndicatorAutoHideTimer=null;}}catch(e){}var _tiW=document.getElementById('typing-indicator-wrapper');if(_tiW){var _tiInner=_tiW.querySelector('.typing-indicator');if(_tiInner){_tiInner.classList.add('hiding');setTimeout(function(){_tiW.style.display='none';if(_tiInner)_tiInner.classList.remove('hiding');},240);}else{_tiW.style.display='none';}}})();
                         return;
                     }
@@ -1924,7 +1933,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                         }, 300 + Math.random() * 400);
                     }
 
-                    if (i === replyCount - 1) {
+                    if (i === responseSlots.length - 1) {
                         (function() {
                             try {
                                 if (window._typingIndicatorAutoHideTimer) {
