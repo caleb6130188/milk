@@ -1113,15 +1113,11 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         const amount = (Number(msg.amount) || 0).toFixed(2);
         const isMine = msg.sender === 'user';
         const hint = msg.status === 'claimed' ? (isMine ? '对方已收下' : '已收下') : msg.status === 'returned' ? (isMine ? '对方已退回' : '已退回') : (isMine ? '等待对方处理' : '点击拆开红包');
-        const senderTitle = isMine ? '你发出的红包' : ((settings.partnerName || '梦角') + '给你发了一个红包');
         const safeText = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         const interactiveAttrs = isMine ? '' : ' role="button" tabindex="0"';
         const envelopeId = String(msg.id).replace(/[^a-zA-Z0-9_-]/g, '');
         if (msg.status === 'unclaimed') {
-            const intro = isMine ? '你发出了一个红包' : (safeText(settings.partnerName || '梦角') + '给你发了一个红包～');
-            const sub = isMine ? '等待对方处理' : '点击查看红包';
             content = '<div class="red-envelope-chat-wrap">' +
-                '<div class="red-envelope-intro">' + intro + '</div>' +
                 '<div class="red-envelope-card red-envelope-card-open' + (isMine ? ' red-envelope-card-own' : ' red-envelope-card-incoming') + '"' + interactiveAttrs + ' data-envelope-id="' + envelopeId + '">' +
                 '<span class="red-envelope-icon"><i class="fas fa-envelope"></i></span>' +
                 '<span class="red-envelope-open-copy"><strong>' + (isMine ? '心意已送达' : '给你的一份心意') + '</strong><small>' + safeText(msg.greeting || '') + '</small></span>' +
