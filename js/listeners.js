@@ -3195,3 +3195,119 @@ window.exitCollapseMode = function() {
         setTimeout(tryApply, 400);
     }
 })();
+
+
+// 对方状态更换间隔：在聊天设置的「节奏」中自定义随机分钟范围
+(function initPartnerStatusIntervalSettings() {
+    function bind() {
+        const minInput = document.getElementById('partner-status-interval-min');
+        const maxInput = document.getElementById('partner-status-interval-max');
+        const saveButton = document.getElementById('save-partner-status-interval');
+        const chatSettingsEntry = document.getElementById('chat-settings');
+        if (!minInput || !maxInput || !saveButton || saveButton.dataset.bound === 'true') return;
+        saveButton.dataset.bound = 'true';
+
+        if (chatSettingsEntry) {
+            chatSettingsEntry.addEventListener('click', () => {
+                minInput.value = Number(settings.partnerStatusIntervalMin) || 15;
+                maxInput.value = Number(settings.partnerStatusIntervalMax) || 60;
+            });
+        }
+
+        saveButton.addEventListener('click', () => {
+            const min = Number(minInput.value);
+            const max = Number(maxInput.value);
+            if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < 1 || min > 10080 || max > 10080) {
+                showNotification('请输入1～10080之间的整数分钟数', 'error');
+                return;
+            }
+            if (min > max) {
+                showNotification('最短间隔不能大于最长间隔', 'error');
+                return;
+            }
+            settings.partnerStatusIntervalMin = min;
+            settings.partnerStatusIntervalMax = max;
+            settings.lastStatusChange = Date.now();
+            settings.nextStatusChange = (min + Math.random() * (max - min)) / 60;
+            throttledSaveData();
+            showNotification('对方状态更换间隔已保存', 'success');
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+    else bind();
+})();
+
+
+// 主动来信设置：位于聊天设置「节奏」中，包含随机判定间隔、触发概率与字卡数量
+(function initActiveEnvelopeSettings() {
+    function bind() {
+        const ids = [
+            'active-envelope-enabled', 'active-envelope-interval-min', 'active-envelope-interval-max',
+            'active-envelope-chance-min', 'active-envelope-chance-max', 'envelope-card-min', 'envelope-card-max'
+        ];
+        const els = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
+        const saveButton = document.getElementById('save-active-envelope-settings');
+        const chatSettingsEntry = document.getElementById('chat-settings');
+        if (!saveButton || !ids.every(id => els[id]) || saveButton.dataset.bound === 'true') return;
+        saveButton.dataset.bound = 'true';
+
+        function fill() {
+            els['active-envelope-enabled'].checked = settings.activeEnvelopeEnabled !== false;
+            els['active-envelope-interval-min'].value = Number(settings.activeEnvelopeIntervalMin) || 3;
+            els['active-envelope-interval-max'].value = Number(settings.activeEnvelopeIntervalMax) || 12;
+            els['active-envelope-chance-min'].value = Number.isFinite(Number(settings.activeEnvelopeChanceMin)) ? Number(settings.activeEnvelopeChanceMin) : 5;
+            els['active-envelope-chance-max'].value = Number.isFinite(Number(settings.activeEnvelopeChanceMax)) ? Number(settings.activeEnvelopeChanceMax) : 15;
+            els['envelope-card-min'].value = Number(settings.envelopeCardMin) || 15;
+            els['envelope-card-max'].value = Number(settings.envelopeCardMax) || 30;
+        }
+        if (chatSettingsEntry) chatSettingsEntry.addEventListener('click', fill);
+        fill();
+
+        saveButton.addEventListener('click', () => {
+            const intervalMin = Number(els['active-envelope-interval-min'].value);
+            const intervalMax = Number(els['active-envelope-interval-max'].value);
+            const chanceMin = Number(els['active-envelope-chance-min'].value);
+            const chanceMax = Number(els['active-envelope-chance-max'].value);
+            const cardMin = Number(els['envelope-card-min'].value);
+            const cardMax = Number(els['envelope-card-max'].value);
+
+            if (![intervalMin, intervalMax].every(v => Number.isInteger(v) && v >= 1 && v <= 168)) {
+                showNotification('判定间隔请输入1～168之间的整数小时数', 'error');
+                return;
+            }
+            if (intervalMin > intervalMax) {
+                showNotification('最短判定间隔不能大于最长判定间隔', 'error');
+                return;
+            }
+            if (![chanceMin, chanceMax].every(v => Number.isInteger(v) && v >= 0 && v <= 100)) {
+                showNotification('来信概率请输入0～100之间的整数', 'error');
+                return;
+            }
+            if (chanceMin > chanceMax) {
+                showNotification('最低来信概率不能大于最高来信概率', 'error');
+                return;
+            }
+            if (![cardMin, cardMax].every(v => Number.isInteger(v) && v >= 1 && v <= 50)) {
+                showNotification('字卡数量请输入1～50之间的整数', 'error');
+                return;
+            }
+            if (cardMin > cardMax) {
+                showNotification('最少字卡数不能大于最多字卡数', 'error');
+                return;
+            }
+
+            settings.activeEnvelopeEnabled = els['active-envelope-enabled'].checked;
+            settings.activeEnvelopeIntervalMin = intervalMin;
+            settings.activeEnvelopeIntervalMax = intervalMax;
+            settings.activeEnvelopeChanceMin = chanceMin;
+            settings.activeEnvelopeChanceMax = chanceMax;
+            settings.envelopeCardMin = cardMin;
+            settings.envelopeCardMax = cardMax;
+            if (typeof resetActiveEnvelopeSchedule === 'function') resetActiveEnvelopeSchedule();
+            throttledSaveData();
+            showNotification('主动来信设置已保存', 'success');
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+    else bind();
+})();

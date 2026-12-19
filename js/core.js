@@ -148,7 +148,24 @@ function loadMoreHistory() {
                 readReceiptsEnabled: true,
                 replyEnabled: true,
                 lastStatusChange: Date.now(),
-                nextStatusChange: 1 + Math.random() * 7,
+                partnerStatusIntervalMin: 15,
+                partnerStatusIntervalMax: 60,
+                nextStatusChange: (15 + Math.random() * 45) / 60,
+                giftEnabled: true,
+                giftChance: 10,
+                giftAcceptChance: 80,
+                giftReplyDelayMin: 5,
+                giftReplyDelayMax: 3600,
+                giftLibrary: [],
+                giftGreetingCards: [],
+                activeEnvelopeEnabled: true,
+                activeEnvelopeIntervalMin: 3,
+                activeEnvelopeIntervalMax: 12,
+                activeEnvelopeChanceMin: 5,
+                activeEnvelopeChanceMax: 15,
+                envelopeCardMin: 15,
+                envelopeCardMax: 30,
+                nextActiveEnvelopeCheck: null,
                 fontSize: 16,
                 bubbleStyle: 'standard',
                 messageFontFamily: "'Noto Serif SC', serif",
@@ -334,6 +351,15 @@ const loadData = async () => {
         if (savedPartnerPersonas) partnerPersonas = savedPartnerPersonas;
 
         if (savedSettings) Object.assign(settings, savedSettings);
+        // 状态更换间隔支持自定义分钟范围，旧版本数据自动采用默认 15～60 分钟。
+        if (!Number.isFinite(Number(settings.partnerStatusIntervalMin)) || Number(settings.partnerStatusIntervalMin) < 1) settings.partnerStatusIntervalMin = 15;
+        if (!Number.isFinite(Number(settings.partnerStatusIntervalMax)) || Number(settings.partnerStatusIntervalMax) < Number(settings.partnerStatusIntervalMin)) settings.partnerStatusIntervalMax = 60;
+        if (Number(settings.nextStatusChange) > 1) {
+            const statusMin = Number(settings.partnerStatusIntervalMin);
+            const statusMax = Math.max(statusMin, Number(settings.partnerStatusIntervalMax));
+            settings.nextStatusChange = (statusMin + Math.random() * (statusMax - statusMin)) / 60;
+            settings.lastStatusChange = Date.now();
+        }
 
         if (settings.showPartnerNameInChat !== undefined) {
             showPartnerNameInChat = settings.showPartnerNameInChat;
@@ -1057,12 +1083,61 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     }
 
     const isImageOnly = !msg.text && !!msg.image;
-    let content = msg.text ? `<div>${msg.text.replace(/\n/g, '<br>')}</div>` : '';
+    let content = '';
+    if (msg.type === 'red_envelope') {
+        const amount = (Number(msg.amount) || 0).toFixed(2);
+        const isMine = msg.sender === 'user';
+        const hint = msg.status === 'claimed' ? (isMine ? '对方已收下' : '已收下') : msg.status === 'returned' ? (isMine ? '对方已退回' : '已退回') : (isMine ? '等待对方处理' : '点击拆开红包');
+        const senderTitle = isMine ? '你发出的红包' : ((settings.partnerName || '梦角') + '给你发了一个红包');
+        const safeText = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        const interactiveAttrs = isMine ? '' : ' role="button" tabindex="0"';
+        const envelopeId = String(msg.id).replace(/[^a-zA-Z0-9_-]/g, '');
+        if (msg.status === 'unclaimed') {
+            const intro = isMine ? '你发出了一个红包' : (safeText(settings.partnerName || '梦角') + '给你发了一个红包～');
+            const sub = isMine ? '等待对方处理' : '点击查看红包';
+            content = '<div class="red-envelope-chat-wrap">' +
+                '<div class="red-envelope-intro">' + intro + '</div>' +
+                '<div class="red-envelope-card red-envelope-card-open' + (isMine ? ' red-envelope-card-own' : ' red-envelope-card-incoming') + '"' + interactiveAttrs + ' data-envelope-id="' + envelopeId + '">' +
+                '<span class="red-envelope-icon"><i class="fas fa-envelope"></i></span>' +
+                '<span class="red-envelope-open-copy"><strong>红包</strong><small>' + sub + '</small></span>' +
+                '<span class="red-envelope-chevron">›</span></div></div>';
+        } else {
+            const resultTitle = msg.status === 'returned' ? (isMine ? '对方退回了你的红包' : '你已退回' + safeText(settings.partnerName || '梦角') + '的红包') :
+                (isMine ? '对方已收下你的红包' : '你已收下' + safeText(settings.partnerName || '梦角') + '的红包');
+            content = '<div class="red-envelope-result' + (isMine ? ' red-envelope-result-own' : '') + '">' +
+                '<div class="red-envelope-result-title"><span class="red-envelope-result-icon"><i class="fas fa-envelope"></i></span>' + resultTitle + '</div>' +
+                '<strong class="red-envelope-result-amount">¥' + amount + '</strong>' +
+                '<div class="red-envelope-result-greeting">' + safeText(msg.greeting || '') + '</div></div>';
+        }
+    } else if (msg.type === 'gift') {
+        const gift = msg.giftSnapshot || {};
+        const safe = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        const isMine = msg.sender === 'user';
+        const status = msg.status === 'accepted' ? (isMine ? '对方已收下' : '已收下') : msg.status === 'returned' ? (isMine ? '对方已退回' : '已退回') : (isMine ? '等待对方处理' : '点击查看礼物');
+        const art = gift.image && (gift.image.indexOf('data:image/') === 0 || gift.image.indexOf('https://') === 0 || gift.image.indexOf('http://') === 0)
+            ? '<img src="' + safe(gift.image) + '" alt="" class="gift-chat-art">'
+            : '<span class="gift-chat-art gift-chat-emoji">' + safe(gift.emoji || gift.image || '🎁') + '</span>';
+        const id = safe(msg.id);
+        const senderLabel = isMine ? '你送出的礼物' : safe(settings.partnerName || '梦角') + '送给你的礼物';
+        content = '<div class="gift-chat-card" data-gift-message-id="' + id + '">' +
+            '<div class="gift-chat-sender">' + senderLabel + '</div>' +
+            '<div class="gift-chat-card-head">' + art +
+            '<span class="gift-chat-card-copy"><strong>' + safe(gift.name || '礼物') + '</strong><small>' + safe(status) + '</small></span>' +
+            '<span class="gift-chat-card-mark">🎁</span></div>' +
+            (msg.greeting ? '<div class="gift-chat-card-greeting">' + safe(msg.greeting) + '</div>' : '') +
+            '</div>';
+    } else {
+        content = msg.text ? '<div>' + msg.text.replace(/\\n/g, '<br>') + '</div>' : '';
+    }
     if (msg.image) content += `<img src="${msg.image}" class="message-image${isImageOnly ? ' message-image-only' : ''}" alt="图片" style="max-width:${isImageOnly ? '100px' : '100px'}; border-radius: 12px;${!isImageOnly ? ' margin-top: 6px;' : ''} cursor: pointer;" onclick="viewImage('${msg.image}')">`;
     messageHTML += content;
 
     const messageDiv = document.createElement('div');
-    if (isImageOnly) {
+    if (msg.type === 'red_envelope') {
+        messageDiv.className = 'message message-' + (msg.sender === 'user' ? 'sent' : 'received') + ' message-red-envelope';
+    } else if (msg.type === 'gift') {
+        messageDiv.className = 'message message-' + (msg.sender === 'user' ? 'sent' : 'received') + ' message-gift';
+    } else if (isImageOnly) {
         messageDiv.className = `message message-${msg.sender === 'user' ? 'sent' : 'received'} message-image-bubble-none`;
     } else {
         messageDiv.className = `message message-${msg.sender === 'user' ? 'sent' : 'received'} ${settings.bubbleStyle}`;
@@ -1422,6 +1497,12 @@ const addMessage = (message) => {
                 if (type === 'system') messageData.sender = null;
 
                 addMessage(messageData);
+                if (type === 'normal' && !isBatchMode && typeof window.maybeSendRandomRedEnvelope === 'function') {
+                    window.maybeSendRandomRedEnvelope();
+                }
+                if (type === 'normal' && !isBatchMode && typeof window.maybeSendRandomGift === 'function') {
+                    window.maybeSendRandomGift();
+                }
                 if (type !== 'system') playSound('send');
                 currentReplyTo = null;
                 updateReplyPreview();
@@ -2228,7 +2309,9 @@ function showModal(modalElement, focusElement = null) {
 
             settings.partnerStatus = newStatus;
             settings.lastStatusChange = Date.now();
-            settings.nextStatusChange = 1 + Math.random() * 7;
+            const intervalMin = Math.max(1, Number(settings.partnerStatusIntervalMin) || 15);
+            const intervalMax = Math.max(intervalMin, Number(settings.partnerStatusIntervalMax) || 60);
+            settings.nextStatusChange = (intervalMin + Math.random() * (intervalMax - intervalMin)) / 60;
             DOMElements.partner.status.textContent = newStatus;
             throttledSaveData();
         };
