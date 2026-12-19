@@ -46,7 +46,7 @@
         const chance = Math.max(0, Math.min(100, getSetting('redEnvelopeChance')));
         if (Math.random() * 100 >= chance) return;
         const amount = randomAmount();
-        window.setTimeout(() => createEnvelope('partner', amount, greeting), 450);
+        window.setTimeout(() => createEnvelope(null, amount, greeting), 450);
     };
     function ensureModal() {
         if (document.getElementById('red-envelope-modal')) return;
