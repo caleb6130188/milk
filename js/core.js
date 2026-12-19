@@ -145,6 +145,7 @@ function loadMoreHistory() {
                 colorTheme: "gold",
                 soundEnabled: true,
                 typingIndicatorEnabled: true,
+                typingIndicatorStyle: 'floating',
                 readReceiptsEnabled: true,
                 replyEnabled: true,
                 lastStatusChange: Date.now(),
@@ -903,6 +904,17 @@ function manageAutoSendTimer() {
                     el.classList.toggle('active', val);
                 }
             }
+            const _typingStyles = ["floating","carousel","sparkle","letter","booklet","openbook","draw","rotate","organize","heart"];
+            const _typingStyle = _typingStyles.includes(settings.typingIndicatorStyle) ? settings.typingIndicatorStyle : 'floating';
+            settings.typingIndicatorStyle = _typingStyle;
+            const _typingIndicator = document.getElementById('typing-indicator');
+            const _typingStyleDemo = document.getElementById('typing-style-demo');
+            if (_typingIndicator) _typingIndicator.dataset.typingStyle = _typingStyle;
+            if (_typingStyleDemo) _typingStyleDemo.dataset.typingStyle = _typingStyle;
+            document.querySelectorAll('[data-typing-style-option]').forEach(option => {
+                option.classList.toggle('active', option.dataset.typingStyleOption === _typingStyle);
+            });
+
             const _immToggle = document.getElementById('immersive-toggle');
             if (_immToggle) _immToggle.classList.toggle('active', document.body.classList.contains('immersive-mode'));
 
@@ -1503,7 +1515,7 @@ const addMessage = (message) => {
                 const tiWrapper = document.getElementById('typing-indicator-wrapper');
                 const tiLabel = document.getElementById('typing-indicator-label');
                 const tiAvatar = document.getElementById('typing-indicator-avatar');
-                if (tiLabel) tiLabel.textContent = (settings.partnerName || '对方') + ' 正在输入';
+                if (tiLabel) tiLabel.textContent = (settings.partnerName || '对方') + ' 正在挑选字卡';
                 if (tiWrapper) { positionTypingIndicator(); tiWrapper.style.display = 'block'; }
                 if (tiAvatar) { const partnerImg = DOMElements.partner.avatar.querySelector('img'); tiAvatar.innerHTML = partnerImg ? '<img src="' + partnerImg.src + '">' : '<i class="fas fa-user"></i>'; }
                 if (DOMElements.chatContainer) DOMElements.chatContainer.scrollTop = DOMElements.chatContainer.scrollHeight;
