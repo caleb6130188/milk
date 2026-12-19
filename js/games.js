@@ -956,16 +956,17 @@ let decisionChoiceMode = 'single';
 
 function initDecisionModule() {
     const entryBtn = document.getElementById('decision-function');
-    const menuEntryBtn = document.getElementById('decision-menu-open');
-    if (menuEntryBtn && !menuEntryBtn.dataset.choiceInitialized) {
-        menuEntryBtn.addEventListener('click', () => {
+    if (!document.documentElement.dataset.decisionMenuDelegated) {
+        document.addEventListener('click', event => {
+            const menuEntryBtn = event.target.closest('#decision-menu-open');
+            if (!menuEntryBtn) return;
             const miniMenu = document.getElementById('red-envelope-mini-menu');
             if (miniMenu) miniMenu.classList.remove('open');
             const moreBtn = document.getElementById('red-envelope-menu-btn');
             if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false');
             showModal(document.getElementById('decision-menu-modal'));
         });
-        menuEntryBtn.dataset.choiceInitialized = 'true';
+        document.documentElement.dataset.decisionMenuDelegated = 'true';
     }
     if (entryBtn && !entryBtn.dataset.choiceInitialized) {
         entryBtn.addEventListener('click', () => {
