@@ -3311,3 +3311,21 @@ window.exitCollapseMode = function() {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
     else bind();
 })();
+
+
+
+// 正在挑选字卡：十种样式可切换，并保存到当前设置
+window.setTypingIndicatorStyle = function(style) {
+    const allowed = ["floating","carousel","sparkle","letter","booklet","openbook","draw","rotate","organize","heart"];
+    if (!allowed.includes(style)) return;
+    settings.typingIndicatorStyle = style;
+    const indicator = document.getElementById('typing-indicator');
+    if (indicator) indicator.dataset.typingStyle = style;
+    const preview = document.getElementById('typing-style-demo');
+    if (preview) preview.dataset.typingStyle = style;
+    document.querySelectorAll('[data-typing-style-option]').forEach(option => {
+        option.classList.toggle('active', option.dataset.typingStyleOption === style);
+    });
+    throttledSaveData();
+    showNotification('字卡指示器样式已切换', 'success');
+};
