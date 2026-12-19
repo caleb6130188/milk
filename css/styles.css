@@ -11293,3 +11293,93 @@
 .choice-result-mark { width:14px; height:14px; flex-basis:14px; }
 .message-gift { max-width:min(82vw,240px); }
 .message-gift .gift-chat-card { width:min(100%,205px); }
+
+
+/* 红包详情交互优化：未拆开时隐藏金额，拆开后显示紧凑详情与双按钮 */
+.message-red-envelope .red-envelope-card-open {
+    min-height: 68px;
+    padding: 11px 13px;
+    gap: 10px;
+}
+.message-red-envelope .red-envelope-open-copy strong {
+    font-size: 15px;
+    line-height: 1.35;
+}
+.message-red-envelope .red-envelope-open-copy small {
+    display: -webkit-box;
+    max-width: 100%;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 12px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+.red-envelope-dialog.red-envelope-decision-dialog {
+    width: min(100%, 320px);
+    min-height: 0;
+    padding: 20px 17px 17px;
+    gap: 10px;
+    border-radius: 22px;
+}
+.red-envelope-decision-dialog .red-envelope-decor {
+    margin-bottom: 3px;
+    gap: 13px;
+    font-size: 20px;
+}
+.red-envelope-decision-dialog .red-envelope-seal {
+    width: 52px;
+    height: 52px;
+    font-size: 23px;
+}
+.red-envelope-decision-dialog h2 {
+    font-size: 17px;
+    line-height: 1.4;
+}
+.red-envelope-decision-dialog .red-envelope-divider {
+    margin: 9px 0 7px;
+}
+.red-envelope-decision-dialog .red-envelope-decision-greeting {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+.red-envelope-detail-amount {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 8px 0 5px;
+    color: #704B3A;
+}
+.red-envelope-detail-amount small {
+    font-size: 11px;
+    opacity: .75;
+}
+.red-envelope-detail-amount strong {
+    color: #E9824A;
+    font-size: 29px;
+    line-height: 1.15;
+    font-weight: 700;
+}
+.red-envelope-dialog-actions.red-envelope-decision-actions {
+    gap: 8px;
+    margin-top: 3px;
+}
+.red-envelope-decision-actions button {
+    min-height: 42px;
+    padding: 8px 10px;
+    border-radius: 20px;
+    font-size: 14px;
+    white-space: nowrap;
+}
+@media (max-width: 480px) {
+    .red-envelope-dialog.red-envelope-decision-dialog {
+        width: min(100%, 300px);
+        padding: 18px 15px 15px;
+    }
+    .red-envelope-detail-amount strong { font-size: 26px; }
+    .red-envelope-decision-actions button { min-height: 40px; font-size: 13px; }
+}
