@@ -16,7 +16,7 @@
   function imageMarkup(gift, cls) {
     if (gift.image && /^data:image\//i.test(gift.image)) return '<img class="' + cls + '" src="' + esc(gift.image) + '" alt="">';
     if (gift.image && /^https?:\/\//i.test(gift.image)) return '<img class="' + cls + '" src="' + esc(gift.image) + '" alt="">';
-    return '<span class="' + cls + ' gift-emoji">' + esc(gift.emoji || gift.image || '🎁') + '</span>';
+    return '<span class="' + cls + ' gift-emoji">' + esc(gift.image || gift.emoji || '🎁') + '</span>';
   }
   function ensureModal(id, html) {
     let el = document.getElementById(id);
