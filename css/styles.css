@@ -10962,11 +10962,7 @@
     background: #FFF3DF !important;
     color: #633B1C !important;
 }
-.red-envelope-dialog-actions #red-envelope-send,
-.red-envelope-dialog-actions #re-save,
-.red-envelope-dialog-actions #re-accept,
-/* 红包快捷菜单按钮跟随当前主题 */
-
+/* 仅隐藏教程按钮；不要误隐藏红包接收按钮 */
 #replay-tutorial-btn { display:none !important; }
 
 
