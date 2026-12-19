@@ -122,9 +122,7 @@
         send.parentNode.insertBefore(sendButton, send);
         send.parentNode.insertBefore(settingsButton, sendButton);
     }
-    document.addEventListener('click', e => {
-        const card = e.target.closest('.red-envelope-card');
-        if (!card) return;
+    function claimEnvelope(card) {
         const id = card.dataset.envelopeId;
         const msg = (typeof messages !== 'undefined' ? messages : []).find(item => String(item.id) === String(id));
         if (!msg) return;
@@ -135,11 +133,26 @@
             const hint = card.querySelector('.red-envelope-hint');
             if (hint) hint.textContent = '已领取';
             const greeting = card.querySelector('.red-envelope-greeting');
-            if (greeting) greeting.textContent = msg.greeting || '';
+            if (greeting) greeting.textContent = window.escapeRedEnvelopeText(msg.greeting || '');
             if (typeof showNotification === 'function') showNotification(msg.greeting || '红包已领取', 'success', 2600);
         } else if (typeof showNotification === 'function') {
             showNotification(msg.greeting || '这个红包已经领取过了', 'info', 2200);
         }
+    }
+    document.addEventListener('click', e => {
+        const card = e.target.closest('.red-envelope-card');
+        if (!card) return;
+        e.preventDefault();
+        e.stopPropagation();
+        claimEnvelope(card);
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const card = e.target.closest && e.target.closest('.red-envelope-card');
+        if (!card) return;
+        e.preventDefault();
+        e.stopPropagation();
+        claimEnvelope(card);
     });
     document.addEventListener('DOMContentLoaded', addToolbarButtons);
     if (document.readyState !== 'loading') addToolbarButtons();
