@@ -1744,6 +1744,13 @@ const addMessage = (message) => {
                     addMessage({ id: Date.now(), sender: settings.partnerName || '对方', text: answerText, timestamp: new Date(), status: 'received', favorited: false, note: null, replyTo: null, type: 'choice_result', choiceData: { question: pendingDecision.question, options: pendingDecision.options, selected, mode: pendingDecision.mode } });
                     if (typeof window._sendPartnerNotification === 'function') window._sendPartnerNotification(settings.partnerName || '对方', answerText);
                     if (typeof playSound === 'function') playSound('message');
+                    // 选择结果不受已读不回影响；结果发出后，独立随机决定是否继续普通聊天。
+                    if (Math.random() < 0.5) {
+                        const followRange = Math.max(0, Number(settings.replyDelayMax) - Number(settings.replyDelayMin));
+                        const followDelay = Math.max(0, Number(settings.replyDelayMin) || 0) + Math.random() * followRange;
+                        if (settings.typingIndicatorEnabled) showTypingIndicator();
+                        window.setTimeout(() => window.simulateReply(), followDelay);
+                    }
                 }, answerDelay);
                 return;
             }
@@ -1777,9 +1784,17 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
             const countMax = Math.max(countMin, Math.min(20, Number(settings.partnerReplyCountMax) || 3));
             const replyCount = countMin + Math.floor(Math.random() * (countMax - countMin + 1));
             const pendingEnvelope = window._pendingPartnerRedEnvelope || null;
+            const pendingGift = window._pendingPartnerGift || null;
             window._pendingPartnerRedEnvelope = null;
-            const envelopeSlot = pendingEnvelope ? Math.floor(Math.random() * replyCount) : -1;
-            if ((!customReplies || customReplies.length === 0) && !pendingEnvelope) {
+            window._pendingPartnerGift = null;
+            const responseSlots = Array(replyCount).fill('normal');
+            const specialSlots = [];
+            if (pendingEnvelope) specialSlots.push('envelope');
+            if (pendingGift) specialSlots.push('gift');
+            for (let i = specialSlots.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [specialSlots[i], specialSlots[j]] = [specialSlots[j], specialSlots[i]]; }
+            specialSlots.slice(0, replyCount).forEach(kind => { const available = responseSlots.map((value, index) => value === 'normal' ? index : -1).filter(index => index >= 0); if (available.length) responseSlots[available[Math.floor(Math.random() * available.length)]] = kind; });
+            const hasNormalSlots = responseSlots.includes('normal');
+            if ((!customReplies || customReplies.length === 0) && !responseSlots.some(slot => slot !== 'normal')) {
                 showNotification('回复库为空，请先到「自定义回复」中添加内容', 'info', 3500);
                 return;
             }
@@ -1797,7 +1812,10 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 .filter(r => !disabledItemsOnce.has(r) && !disabledGroupItemsOnce.has(r))
                 .map(r => String(r || '').trim())
                 .filter(Boolean);
-            if (!replyPoolOnce.length && !pendingEnvelope) {
+            if (!replyPoolOnce.length && hasNormalSlots) {
+                for (let i = responseSlots.length - 1; i >= 0; i--) if (responseSlots[i] === 'normal') responseSlots.splice(i, 1);
+            }
+            if (!responseSlots.length) {
                 showNotification('回复库可用内容为空（可能被分组禁用或屏蔽），请到「自定义回复」中调整', 'info', 4000);
                 return;
             }
@@ -1813,9 +1831,14 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 delay += settings.replyDelayMin + Math.random() * delayRange;
                 setTimeout(() => {
                     try {
-                    if (i === envelopeSlot && pendingEnvelope) {
+                    if (responseSlots[i] === 'envelope' && pendingEnvelope) {
                         if (typeof window.addPartnerRedEnvelope === 'function') window.addPartnerRedEnvelope(pendingEnvelope.amount, pendingEnvelope.greeting);
-                        if (i === replyCount - 1) { const ti=document.getElementById('typing-indicator-wrapper'); if(ti)ti.style.display='none'; }
+                        if (i === responseSlots.length - 1) { const ti=document.getElementById('typing-indicator-wrapper'); if(ti)ti.style.display='none'; }
+                        return;
+                    }
+                    if (responseSlots[i] === 'gift' && pendingGift) {
+                        if (typeof window.addPartnerGift === 'function') window.addPartnerGift(pendingGift.gift, pendingGift.greeting);
+                        if (i === responseSlots.length - 1) { const ti=document.getElementById('typing-indicator-wrapper'); if(ti)ti.style.display='none'; }
                         return;
                     }
                     const replyPool = replyPoolOnce;
@@ -1828,7 +1851,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                             break;
                         }
                     }
-                    if (!replyText && i === replyCount - 1) {
+                    if (!replyText && i === responseSlots.length - 1) {
                         (function(){try{if(window._typingIndicatorAutoHideTimer){clearTimeout(window._typingIndicatorAutoHideTimer);window._typingIndicatorAutoHideTimer=null;}}catch(e){}var _tiW=document.getElementById('typing-indicator-wrapper');if(_tiW){var _tiInner=_tiW.querySelector('.typing-indicator');if(_tiInner){_tiInner.classList.add('hiding');setTimeout(function(){_tiW.style.display='none';if(_tiInner)_tiInner.classList.remove('hiding');},240);}else{_tiW.style.display='none';}}})();
                         return;
                     }
@@ -1909,7 +1932,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                         }, 300 + Math.random() * 400);
                     }
 
-                    if (i === replyCount - 1) {
+                    if (i === responseSlots.length - 1) {
                         (function() {
                             try {
                                 if (window._typingIndicatorAutoHideTimer) {
