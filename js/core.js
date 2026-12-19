@@ -999,7 +999,9 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
 
     const groupMember = (msg.sender !== 'user' && typeof getGroupMemberForMessage === 'function') ? getGroupMemberForMessage(msg.id) : null;
 
-    if (settings.inChatAvatarEnabled) {
+    if (msg.type === 'red_envelope') {
+        avatarDiv.style.display = 'none';
+    } else if (settings.inChatAvatarEnabled) {
         const isSameSenderGroup = groupMember && lastSenderRef.current === 'group_' + (groupMember ? groupMember.name : '');
         const isSameSenderNormal = !groupMember && msg.sender === lastSenderRef.current;
         const shouldHide = !settings.alwaysShowAvatar && (isSameSenderGroup || isSameSenderNormal);
