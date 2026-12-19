@@ -11261,7 +11261,8 @@
 /* Choice, gift and red-envelope cards are standalone chat items, not speech bubbles */
 .message.message-choice-card,
 .message.message-gift,
-.message.message-gift-notice,
+.message.message-gift,
+.message-gift-notice,
 .message.message-red-envelope {
   width:fit-content;
   max-width:min(82vw,280px);
@@ -11291,9 +11292,17 @@
 .choice-result-option { min-height:26px; padding:4px 7px; font-size:11px; gap:7px; }
 .choice-result-mark { width:14px; height:14px; flex-basis:14px; }
 .message-gift,
-.message-gift-notice { max-width:min(82vw,240px); }
+.message-gift-notice { max-width:min(76vw,220px); }
 .message-gift .gift-chat-card,
-.message-gift-notice .gift-chat-card { width:min(100%,205px); }
+.message-gift-notice .gift-chat-card { width:min(100%,190px); padding:8px 9px; }
+.message-gift .gift-chat-art,
+.message-gift-notice .gift-chat-art { width:32px; height:32px; flex-basis:32px; }
+.message-gift .gift-chat-emoji,
+.message-gift-notice .gift-chat-emoji { font-size:21px; }
+.message-gift .gift-chat-card-head,
+.message-gift-notice .gift-chat-card-head { gap:8px; }
+.message-gift .gift-chat-card-copy strong,
+.message-gift-notice .gift-chat-card-copy strong { font-size:12px; }
 
 
 /* 红包详情交互优化：未拆开时隐藏金额，拆开后显示紧凑详情与双按钮 */
