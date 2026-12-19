@@ -10913,9 +10913,10 @@
 .red-envelope-card { background:#FFAB45 !important; color:#633B1C !important; border:1px solid rgba(255,255,255,.55); box-shadow:0 3px 10px rgba(225,139,48,.18); cursor:pointer; }
 .red-envelope-icon,.red-envelope-card-info strong,.red-envelope-card-info span,.red-envelope-greeting,.red-envelope-hint { color:#633B1C !important; }
 .red-envelope-card-footer { border-top-color:rgba(99,59,28,.2) !important; }
-.red-envelope-mini-menu { display:none; z-index:10060; padding:6px; border:1px solid #F2D7B5; border-radius:12px; background:#FFF3DF; box-shadow:0 8px 24px rgba(70,45,20,.16); }
-.red-envelope-mini-menu.open { display:block; }
-.red-envelope-mini-menu button { border:0; border-radius:8px; padding:9px 18px; background:#E9821F; color:#fff; cursor:pointer; }
+.red-envelope-mini-menu { display:none; position:fixed; z-index:10060; min-width:112px; box-sizing:border-box; padding:6px; border:1px solid var(--border-color); border-radius:12px; background:var(--secondary-bg); color:var(--text-primary); box-shadow:0 8px 24px rgba(0,0,0,.16); }
+.red-envelope-mini-menu.open { display:flex; flex-direction:column; gap:4px; }
+.red-envelope-mini-menu button { display:block; width:100%; border:1px solid var(--border-color); border-radius:8px; padding:9px 14px; background:var(--primary-bg); color:var(--text-primary); cursor:pointer; text-align:left; white-space:nowrap; }
+.red-envelope-mini-menu button:active,.red-envelope-mini-menu button:focus-visible { border-color:var(--accent-color); background:rgba(var(--accent-color-rgb),.12); outline:none; }
 
 
 /* 用户确认的界面精简：移除开屏、声明、新手引导与批量发送入口 */
@@ -10964,11 +10965,7 @@
 .red-envelope-dialog-actions #red-envelope-send,
 .red-envelope-dialog-actions #re-save,
 .red-envelope-dialog-actions #re-accept,
-.red-envelope-mini-menu button {
-    background: #E9821F !important;
-    border-color: #E9821F !important;
-    color: #fff !important;
-}
+/* 红包快捷菜单按钮跟随当前主题 */
 
 #replay-tutorial-btn { display:none !important; }
 
@@ -11240,8 +11237,7 @@
  .message-gift .gift-chat-card { width:min(100%,205px); }
 }
 
-.red-envelope-mini-menu.open { display:flex; flex-direction:column; gap:4px; }
-.red-envelope-mini-menu button { display:block; width:100%; white-space:nowrap; text-align:left; }
+/* 菜单布局已在基础样式中统一定义，避免覆盖主题配色 */
 
 
 /* 礼物系统统一跟随当前主题，不使用专属橙蓝强调色 */
