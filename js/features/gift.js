@@ -62,6 +62,7 @@
     const msg = makeMessage('user', gift, greeting, 'pending');
     if (typeof addMessage === 'function') addMessage(msg);
     scheduleOutgoing(msg);
+    if (typeof window._schedulePartnerResponseForUserMessage === 'function') window._schedulePartnerResponseForUserMessage();
     if (typeof playSound === 'function') playSound('send');
     closeModal('gift-send-modal');
     closeModal('gift-center-modal');
@@ -73,14 +74,17 @@
     const greetings = cards().map(x => String(x || '').trim()).filter(Boolean);
     if (!pool.length || !greetings.length) return;
     if (Math.random() * 100 >= Math.max(0, Math.min(100, setting('giftChance')))) return;
-    const gift = rand(pool), greeting = rand(greetings);
-    window.setTimeout(() => {
-      const msg = makeMessage(null, gift, greeting, 'pending');
-      if (typeof addMessage === 'function') addMessage(msg);
-      save();
-      if (typeof playSound === 'function') playSound('message');
-      if (typeof showNotification === 'function') showNotification('收到一份新礼物', 'success', 2200);
-    }, 500);
+    const chosen = rand(pool);
+    const snapshot = { id: chosen.id, name: chosen.name, description: chosen.description || '', category: chosen.category || '', emoji: chosen.emoji || '🎁', image: chosen.image || '' };
+    window._pendingPartnerGift = { gift: snapshot, greeting: rand(greetings), createdAt: Date.now() };
+  };
+  window.addPartnerGift = function (gift, greeting) {
+    if (!gift) return;
+    const msg = makeMessage(null, gift, greeting, 'pending');
+    if (typeof addMessage === 'function') addMessage(msg);
+    save();
+    if (typeof playSound === 'function') playSound('message');
+    if (typeof showNotification === 'function') showNotification('收到一份新礼物', 'success', 2200);
   };
   function resolveDueOutgoing() {
     (Array.isArray(messages) ? messages : []).forEach(msg => {
