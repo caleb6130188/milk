@@ -31,8 +31,9 @@ async function checkEnvelopeStatus() {
     let newReplyLetter = null;
     envelopeData.outbox.forEach(letter => {
         if (letter.status === 'pending' && now >= letter.replyTime) {
-            letter.status = 'replied';
             const replyContent = generateEnvelopeReplyText();
+            if (!replyContent) return;
+            letter.status = 'replied';
             const replyId = 'reply_' + Date.now() + '_' + Math.random().toString(36).substr(2,4);
             const inboxLetter = {
                 id: replyId,
@@ -127,17 +128,91 @@ window.openEnvelopeAndViewReply = function(replyId) {
     }, 200);
 };
 
+function getEnvelopeCardRange() {
+    const min = Math.max(1, Math.min(50, Math.floor(Number(settings.envelopeCardMin) || 15)));
+    const max = Math.max(min, Math.min(50, Math.floor(Number(settings.envelopeCardMax) || 30)));
+    return { min, max };
+}
+
 function generateEnvelopeReplyText() {
-    const sourcePool = [...customReplies];
-    const sentenceCount = Math.floor(Math.random() * (12 - 8 + 1)) + 8;
-    let replyContent = "";
-    for (let i = 0; i < sentenceCount; i++) {
-        const randomSentence = sourcePool[Math.floor(Math.random() * sourcePool.length)];
-        const punctuation = Math.random() < 0.2 ? "！" : (Math.random() < 0.2 ? "..." : "。");
-        replyContent += randomSentence + punctuation;
+    const sourcePool = (Array.isArray(customReplies) ? customReplies : [])
+        .filter(item => typeof item === 'string' && item.trim());
+    if (!sourcePool.length) return '';
+    const range = getEnvelopeCardRange();
+    const cardCount = Math.floor(Math.random() * (range.max - range.min + 1)) + range.min;
+    let replyContent = '';
+    for (let i = 0; i < cardCount; i++) {
+        const card = sourcePool[Math.floor(Math.random() * sourcePool.length)].trim();
+        const punctuation = Math.random() < 0.2 ? '！' : (Math.random() < 0.2 ? '...' : '。');
+        replyContent += card + punctuation;
     }
     return replyContent;
 }
+
+let activeEnvelopeTimer = null;
+
+function getRandomActiveEnvelopeInterval() {
+    const min = Math.max(1, Math.min(168, Number(settings.activeEnvelopeIntervalMin) || 3));
+    const max = Math.max(min, Math.min(168, Number(settings.activeEnvelopeIntervalMax) || 12));
+    return (min + Math.random() * (max - min)) * 60 * 60 * 1000;
+}
+
+function scheduleActiveEnvelopeCheck() {
+    if (activeEnvelopeTimer) clearTimeout(activeEnvelopeTimer);
+    if (settings.activeEnvelopeEnabled === false) return;
+    let nextAt = Number(settings.nextActiveEnvelopeCheck) || 0;
+    if (!nextAt || nextAt <= Date.now()) {
+        nextAt = Date.now() + getRandomActiveEnvelopeInterval();
+        settings.nextActiveEnvelopeCheck = nextAt;
+        if (typeof throttledSaveData === 'function') throttledSaveData();
+    }
+    activeEnvelopeTimer = setTimeout(runActiveEnvelopeCheck, Math.max(1000, nextAt - Date.now()));
+}
+
+async function runActiveEnvelopeCheck() {
+    await loadEnvelopeData();
+    if (settings.activeEnvelopeEnabled !== false) {
+        const rawMinChance = Number(settings.activeEnvelopeChanceMin);
+        const rawMaxChance = Number(settings.activeEnvelopeChanceMax);
+        const minChance = Math.max(0, Math.min(100, Number.isFinite(rawMinChance) ? rawMinChance : 5));
+        const maxChance = Math.max(minChance, Math.min(100, Number.isFinite(rawMaxChance) ? rawMaxChance : 15));
+        const chance = minChance + Math.random() * (maxChance - minChance);
+        const sourcePool = (Array.isArray(customReplies) ? customReplies : [])
+            .filter(item => typeof item === 'string' && item.trim());
+        if (sourcePool.length && Math.random() * 100 < chance) {
+            const content = generateEnvelopeReplyText();
+            if (content) {
+                const letter = {
+                    id: 'active_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                    content,
+                    receivedTime: Date.now(),
+                    isNew: true,
+                    isActiveLetter: true
+                };
+                envelopeData.inbox.push(letter);
+                saveEnvelopeData();
+                if (typeof playSound === 'function') playSound('message');
+                if (typeof showNotification === 'function') showNotification('收到新来信', 'info', 5000);
+                const inboxList = document.getElementById('env-inbox-list');
+                if (inboxList) renderEnvelopeLists();
+            }
+        }
+        settings.nextActiveEnvelopeCheck = Date.now() + getRandomActiveEnvelopeInterval();
+        if (typeof throttledSaveData === 'function') throttledSaveData();
+    }
+    scheduleActiveEnvelopeCheck();
+}
+
+window.initializeEnvelopeSystem = async function() {
+    await loadEnvelopeData();
+    scheduleActiveEnvelopeCheck();
+};
+
+window.resetActiveEnvelopeSchedule = function() {
+    settings.nextActiveEnvelopeCheck = Date.now() + getRandomActiveEnvelopeInterval();
+    if (typeof throttledSaveData === 'function') throttledSaveData();
+    scheduleActiveEnvelopeCheck();
+};
 
 
 window.switchEnvTab = function(tab) {
@@ -212,7 +287,7 @@ function renderInboxList() {
     if (envelopeData.inbox.length === 0) {
         list.innerHTML = `<div class="env-empty">
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 7L2 7"/><polyline points="22 13 12 13"/><path d="M19 16l-5-3-5 3"/></svg>
-            <div style="font-size:14px;font-weight:500;margin-top:4px;">还没有收到回信</div>
+            <div style="font-size:14px;font-weight:500;margin-top:4px;">还没有收到信件</div>
             <div style="font-size:12px;margin-top:6px;opacity:0.6;">对方正在认真回复中，请稍候~</div>
         </div>`;
         return;
@@ -257,7 +332,7 @@ window.viewEnvLetter = function(section, id) {
     editingEnvId = id;
     editingEnvSection = section;
 
-    document.getElementById('env-view-title').textContent = section === 'outbox' ? '寄出的信' : '收到的回信';
+    document.getElementById('env-view-title').textContent = section === 'outbox' ? '寄出的信' : (letter.isActiveLetter ? '收到的新来信' : '收到的回信');
 
     const dateObj = letter.timestamp ? new Date(letter.timestamp) : new Date();
     const y = dateObj.getFullYear();
