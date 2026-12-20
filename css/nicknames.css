@@ -1,7 +1,12 @@
 .nickname-secondary {
     display: block;
-    font: inherit;
     color: var(--text-secondary);
+    font-weight: 400;
+    order: 1;
+    max-width: 64px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     line-height: inherit;
     opacity: .82;
 }
@@ -16,4 +21,5 @@
 .nickname-settings-grid label { min-width: 0; font-size: inherit; }
 .nickname-settings-grid input { width: 100%; box-sizing: border-box; margin-top: 5px; }
 .nickname-current { color: var(--text-secondary); font: inherit; margin-top: 9px; }
-@media (max-width: 420px) { .nickname-settings-grid { grid-template-columns: 1fr; } }
+@media (max-width: 420px) { .nickname-settings-grid { grid-template-columns: 1fr; } .nickname-secondary { max-width: 55px; } }
+@media (max-width: 360px) { .nickname-secondary { display: none !important; } }
