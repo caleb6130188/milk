@@ -144,6 +144,11 @@
       '<div class="gift-decision-item"><span id="gift-decision-art"></span><div><strong id="gift-decision-name"></strong><small id="gift-decision-desc"></small></div></div>' +
       '<p id="gift-decision-greeting" class="gift-decision-greeting"></p><div class="gift-actions"><button type="button" data-return>退回礼物</button><button type="button" data-accept>收下礼物</button></div></div>');
     const el = document.getElementById('gift-decision-modal');
+    // 弹窗可能在此前已经创建过，因此每次打开时都确保按钮绑定到当前礼物。
+    const returnButton = el.querySelector('[data-return]');
+    const acceptButton = el.querySelector('[data-accept]');
+    if (returnButton) returnButton.onclick = () => settleIncoming('returned');
+    if (acceptButton) acceptButton.onclick = () => settleIncoming('accepted');
     el.querySelector('#gift-decision-art').innerHTML = imageMarkup(gift, 'gift-art');
     el.querySelector('#gift-decision-name').textContent = gift.name || '礼物';
     el.querySelector('#gift-decision-desc').textContent = gift.description || '';
