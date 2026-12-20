@@ -11701,3 +11701,27 @@
 @keyframes typingHeart { 0%,100%{transform:translateY(4px) scale(.78);opacity:.45} 55%{transform:translateY(-4px) scale(1.08);opacity:1} }
 @keyframes typingHeartSpark { 0%,100%{transform:scale(.5) rotate(-15deg);opacity:.25} 55%{transform:scale(1) rotate(15deg);opacity:.9} }
 @media (prefers-reduced-motion: reduce) { .typing-style-demo *, .typing-style-demo::before, .typing-style-demo::after { animation:none !important; } }
+
+
+/* 红包卡片使用独立固定配色，不受聊天气泡和主题变量影响 */
+html body .red-envelope-card {
+    background: #FFAB45 !important;
+    color: #633B1C !important;
+    border-color: rgba(255,255,255,.55) !important;
+}
+html body .red-envelope-card,
+html body .red-envelope-card *,
+html body .red-envelope-card *::before,
+html body .red-envelope-card *::after {
+    color: #633B1C !important;
+}
+html body .red-envelope-card .red-envelope-card-footer {
+    border-top-color: rgba(99,59,28,.2) !important;
+}
+html body .red-envelope-card .red-envelope-icon,
+html body .red-envelope-card i,
+html body .red-envelope-card svg {
+    color: #633B1C !important;
+    fill: #633B1C !important;
+    stroke: #633B1C !important;
+}
