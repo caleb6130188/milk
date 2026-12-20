@@ -139,7 +139,7 @@
                 const pool = cleanPool(settings[key]); pool.splice(index, 1); settings[key] = pool;
                 const currentKey = isSelf ? 'nicknameSelfCurrent' : 'nicknameForMeCurrent';
                 if (!pool.includes(settings[currentKey])) settings[currentKey] = pool.length ? pool[0] : '';
-                renderPool(kind); renderCurrent(); updateHeader(); refreshNameDependentMessages();
+                renderPool(kind); renderCurrent(); updateHeader();
                 if (typeof throttledSaveData === 'function') throttledSaveData();
             });
             actions.append(edit, remove); item.append(label, actions); list.appendChild(item);
