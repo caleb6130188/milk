@@ -1150,8 +1150,9 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         const art = gift.image && (gift.image.indexOf('data:image/') === 0 || gift.image.indexOf('https://') === 0 || gift.image.indexOf('http://') === 0)
             ? '<img src="' + safe(gift.image) + '" alt="" class="gift-chat-art">'
             : '<span class="gift-chat-art gift-chat-emoji">' + safe(gift.image || gift.emoji || '🎁') + '</span>';
+        const noticeLabel = msg.sender === 'user' ? String(settings.nicknameForMeCurrent || '你') + '收下了礼物' : (msg.sender ? String(settings.partnerName || '梦角') + '收下了礼物' : (msg.noticeText || '收下了礼物'));
         content = '<div class="gift-chat-card gift-chat-acceptance-card">' +
-            '<div class="gift-chat-sender">' + safe(msg.noticeText || '收下了礼物') + '</div>' +
+            '<div class="gift-chat-sender">' + safe(noticeLabel) + '</div>' +
             '<div class="gift-chat-card-head">' + art +
             '<span class="gift-chat-card-copy"><strong>' + safe(gift.name || '礼物') + '</strong><small>已收下</small></span>' +
             '</div></div>';
