@@ -951,7 +951,7 @@ window._runMsgSearch = function() {
     }).join('') + (results.length > 100 ? `<div style="text-align:center;padding:10px;font-size:12px;color:var(--text-secondary);">仅显示前100条，共找到 ${results.length} 条</div>` : '');
 };
 
-let decisionOptions = ['选项 1', '选项 2'];
+let decisionOptions = ['', ''];
 let decisionChoiceMode = 'single';
 
 function initDecisionModule() {
