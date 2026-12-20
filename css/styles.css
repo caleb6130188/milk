@@ -11766,3 +11766,12 @@ html body .red-envelope-result .red-envelope-result-greeting {
 html body .red-envelope-result::after {
     background: rgba(74,159,232,.12) !important;
 }
+
+
+/* 固定红包信封图案为原本的晴空蓝，覆盖通用图标颜色规则 */
+html body .red-envelope-card.red-envelope-card-open .red-envelope-icon i,
+html body .red-envelope-card.red-envelope-card-open .red-envelope-icon svg {
+    color: #4A9FE8 !important;
+    fill: #4A9FE8 !important;
+    stroke: #4A9FE8 !important;
+}
