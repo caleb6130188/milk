@@ -106,6 +106,60 @@
         timer = setInterval(checkSchedules, 60000);
     }
     function setInput(id, value) { const el = $(id); if (el) el.value = value == null ? '' : String(value); }
+    function renderPool(kind) {
+        const isSelf = kind === 'self';
+        const key = isSelf ? 'nicknameSelfPool' : 'nicknameForMePool';
+        const list = $(isSelf ? 'nickname-self-list' : 'nickname-for-me-list');
+        if (!list) return;
+        list.innerHTML = '';
+        cleanPool(settings[key]).forEach((name, index) => {
+            const item = document.createElement('div');
+            item.className = 'nickname-pool-item';
+            const label = document.createElement('span');
+            label.className = 'nickname-pool-name';
+            label.textContent = name;
+            const actions = document.createElement('div');
+            actions.className = 'nickname-pool-item-actions';
+            const edit = document.createElement('button');
+            edit.type = 'button'; edit.className = 'nickname-pool-action'; edit.textContent = '修改';
+            edit.addEventListener('click', () => {
+                const updated = window.prompt('修改昵称', name);
+                if (updated === null) return;
+                const value = updated.trim();
+                if (!value) { if (typeof showNotification === 'function') showNotification('昵称不能为空', 'warning'); return; }
+                const pool = cleanPool(settings[key]); pool[index] = value; settings[key] = pool;
+                const currentKey = isSelf ? 'nicknameSelfCurrent' : 'nicknameForMeCurrent';
+                if (settings[currentKey] === name) settings[currentKey] = value;
+                renderPool(kind); renderCurrent(); updateHeader();
+                if (typeof throttledSaveData === 'function') throttledSaveData();
+            });
+            const remove = document.createElement('button');
+            remove.type = 'button'; remove.className = 'nickname-pool-action is-remove'; remove.textContent = '删除';
+            remove.addEventListener('click', () => {
+                const pool = cleanPool(settings[key]); pool.splice(index, 1); settings[key] = pool;
+                const currentKey = isSelf ? 'nicknameSelfCurrent' : 'nicknameForMeCurrent';
+                if (!pool.includes(settings[currentKey])) settings[currentKey] = pool.length ? pool[0] : '';
+                renderPool(kind); renderCurrent(); updateHeader();
+                if (typeof throttledSaveData === 'function') throttledSaveData();
+            });
+            actions.append(edit, remove); item.append(label, actions); list.appendChild(item);
+        });
+        if (!list.children.length) {
+            const empty = document.createElement('div'); empty.className = 'nickname-pool-empty';
+            empty.textContent = '还没有添加昵称'; list.appendChild(empty);
+        }
+    }
+    function addPoolItem(kind) {
+        const isSelf = kind === 'self';
+        const input = $(isSelf ? 'nickname-self-new' : 'nickname-for-me-new');
+        const key = isSelf ? 'nicknameSelfPool' : 'nicknameForMePool';
+        const value = input ? input.value.trim() : '';
+        if (!value) return;
+        settings[key] = cleanPool(settings[key]).concat(value);
+        if (input) input.value = '';
+        renderPool(kind);
+        if (typeof throttledSaveData === 'function') throttledSaveData();
+    }
     function renderCurrent() {
         const a = $('nickname-self-current'), b = $('nickname-for-me-current');
         if (a) a.textContent = '当前昵称：' + (settings.nicknameSelfCurrent || '尚未选择');
@@ -113,8 +167,8 @@
     }
     function openSettings() {
         ensureDefaults();
-        setInput('nickname-self-pool', settings.nicknameSelfPool.join('\n'));
-        setInput('nickname-for-me-pool', settings.nicknameForMePool.join('\n'));
+        renderPool('self');
+        renderPool('forMe');
         setInput('nickname-self-min', settings.nicknameSelfIntervalMinHours);
         setInput('nickname-self-max', settings.nicknameSelfIntervalMaxHours);
         setInput('nickname-self-chance', settings.nicknameSelfChance);
@@ -122,17 +176,14 @@
         setInput('nickname-for-me-max', settings.nicknameForMeIntervalMaxHours);
         setInput('nickname-for-me-chance', settings.nicknameForMeChance);
         renderCurrent();
-        // Settings are edited directly inside Chat Settings > Nickname.
     }
     function numberValue(id, fallback, min, max) {
         const n = Number($(id).value);
         return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
     }
     function saveSettings() {
-        const selfPool = cleanPool(($('nickname-self-pool').value || '').split(/\r?\n/));
-        const forMePool = cleanPool(($('nickname-for-me-pool').value || '').split(/\r?\n/));
-        settings.nicknameSelfPool = selfPool;
-        settings.nicknameForMePool = forMePool;
+        const selfPool = cleanPool(settings.nicknameSelfPool);
+        const forMePool = cleanPool(settings.nicknameForMePool);
         settings.nicknameSelfIntervalMinHours = numberValue('nickname-self-min', 24, 1, 8760);
         settings.nicknameSelfIntervalMaxHours = Math.max(settings.nicknameSelfIntervalMinHours, numberValue('nickname-self-max', 72, 1, 8760));
         settings.nicknameSelfChance = numberValue('nickname-self-chance', 50, 0, 100);
@@ -141,20 +192,27 @@
         settings.nicknameForMeChance = numberValue('nickname-for-me-chance', 50, 0, 100);
         if (!selfPool.includes(settings.nicknameSelfCurrent)) settings.nicknameSelfCurrent = selfPool.length ? selfPool[Math.floor(Math.random() * selfPool.length)] : '';
         if (!forMePool.includes(settings.nicknameForMeCurrent)) settings.nicknameForMeCurrent = forMePool.length ? forMePool[Math.floor(Math.random() * forMePool.length)] : '';
-        settings.nicknameSelfNextCheck = selfPool.length ? null : null;
-        settings.nicknameForMeNextCheck = forMePool.length ? null : null;
         if (selfPool.length) schedule('nicknameSelfNextCheck', 'nicknameSelfIntervalMinHours', 'nicknameSelfIntervalMaxHours');
+        else settings.nicknameSelfNextCheck = null;
         if (forMePool.length) schedule('nicknameForMeNextCheck', 'nicknameForMeIntervalMinHours', 'nicknameForMeIntervalMaxHours');
-        updateHeader();
-        renderCurrent();
+        else settings.nicknameForMeNextCheck = null;
+        updateHeader(); renderCurrent();
         if (typeof throttledSaveData === 'function') throttledSaveData();
         if (typeof showNotification === 'function') showNotification('昵称设置已保存', 'success');
-
     }
     window.initNicknameSettings = function () {
         ensureDefaults();
         const save = $('nickname-settings-save');
         if (save) save.addEventListener('click', saveSettings);
+        const addSelf = $('nickname-self-add'), addForMe = $('nickname-for-me-add');
+        if (addSelf) addSelf.addEventListener('click', () => addPoolItem('self'));
+        if (addForMe) addForMe.addEventListener('click', () => addPoolItem('forMe'));
+        [['nickname-self-new','self'],['nickname-for-me-new','forMe']].forEach(([id, kind]) => {
+            const input = $(id);
+            if (input) input.addEventListener('keydown', event => {
+                if (event.key === 'Enter') { event.preventDefault(); addPoolItem(kind); }
+            });
+        });
         updateHeader();
         const namesTab = document.querySelector('.cs-tab[data-panel="cs-panel-names"]');
         if (namesTab) namesTab.addEventListener('click', openSettings);
