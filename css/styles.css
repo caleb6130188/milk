@@ -11725,3 +11725,44 @@ html body .red-envelope-card svg {
     fill: #633B1C !important;
     stroke: #633B1C !important;
 }
+
+
+/* 红包固定保留原有橙蓝视觉，不受主题/气泡样式覆盖 */
+html body .red-envelope-card.red-envelope-card-open {
+    background: linear-gradient(135deg, #FFB45D 0%, #F58A43 100%) !important;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(255,255,255,.72) !important;
+    box-shadow: 0 8px 20px rgba(225,139,48,.17) !important;
+}
+html body .red-envelope-card.red-envelope-card-open .red-envelope-icon {
+    background: rgba(255,255,255,.22) !important;
+    color: #FFFFFF !important;
+}
+html body .red-envelope-card.red-envelope-card-open .red-envelope-open-copy,
+html body .red-envelope-card.red-envelope-card-open .red-envelope-open-copy strong,
+html body .red-envelope-card.red-envelope-card-open .red-envelope-open-copy small,
+html body .red-envelope-card.red-envelope-card-open .red-envelope-chevron {
+    color: #FFFFFF !important;
+}
+html body .red-envelope-result {
+    background: linear-gradient(125deg, #FFF7ED 0%, #FCEBDD 72%, #F4F7FA 100%) !important;
+    border: 1px solid #F5D8B8 !important;
+    color: #633B1C !important;
+    box-shadow: 0 5px 16px rgba(150,105,59,.08) !important;
+}
+html body .red-envelope-result .red-envelope-result-title {
+    color: #633B1C !important;
+}
+html body .red-envelope-result .red-envelope-result-icon {
+    background: #F18B48 !important;
+    color: #FFFFFF !important;
+}
+html body .red-envelope-result .red-envelope-result-amount {
+    color: #E9824A !important;
+}
+html body .red-envelope-result .red-envelope-result-greeting {
+    color: #704B3A !important;
+}
+html body .red-envelope-result::after {
+    background: rgba(74,159,232,.12) !important;
+}
