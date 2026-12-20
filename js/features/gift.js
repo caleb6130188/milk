@@ -29,6 +29,7 @@
     return {
       id: 'gift_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9),
       sender: sender,
+      nameSnapshot: { partner: partnerName(), forMe: String(settings.nicknameForMeCurrent || '你') },
       type: 'gift',
       text: '',
       giftId: gift.id,
