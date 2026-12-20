@@ -36,7 +36,7 @@
   }
   function refresh() { if (typeof renderMessages === 'function') renderMessages(true); save(); }
   function addEnvelope(sender, amount, greeting) {
-    const msg = { id: 'redenv_' + Date.now() + '_' + Math.random().toString(36).slice(2,8), sender, type: 'red_envelope', amount: money(amount), greeting: String(greeting), status: 'unclaimed', timestamp: new Date(), favorited: false, replyTo: null };
+    const msg = { id: 'redenv_' + Date.now() + '_' + Math.random().toString(36).slice(2,8), sender, nameSnapshot: { partner: partnerName(), forMe: String(settings.nicknameForMeCurrent || '你') }, type: 'red_envelope', amount: money(amount), greeting: String(greeting), status: 'unclaimed', timestamp: new Date(), favorited: false, replyTo: null };
     if (typeof addMessage === 'function') addMessage(msg);
     save();
     if (typeof playSound === 'function') playSound('message');
