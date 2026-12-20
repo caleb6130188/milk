@@ -643,10 +643,6 @@
                     <i class="fas fa-database"></i>
                     <span>数据管理</span>
                 </div>
-                <div class="settings-card" id="nickname-settings-entry">
-                    <i class="fas fa-heart"></i>
-                    <span>昵称与称呼</span>
-                </div>
             </div>
 
 
@@ -1482,15 +1478,41 @@
                     <p class="cs-group-label">聊天昵称</p>
                     <div class="cs-name-row">
                         <button class="cs-name-btn" onclick="(function(){var m=document.getElementById('edit-modal'),ti=m.querySelector('#edit-modal-title'),ni=m.querySelector('#name-input'),sb=m.querySelector('#save-name');ti.textContent='修改梦角的昵称';ni.value=(typeof settings!=='undefined'?settings.partnerName:'梦角');sb.disabled=!ni.value.trim();sb.onclick=function(){var n=ni.value.trim();if(n){settings.partnerName=n;var pEls=document.querySelectorAll('.username[data-role=partner],.partner-name,.contact-name');pEls.forEach(function(el){el.textContent=n;});if(typeof throttledSaveData==='function')throttledSaveData();if(typeof updateUI==='function')updateUI();if(typeof showNotification==='function')showNotification('梦角昵称已更新为「'+n+'」✦','success');}if(typeof hideModal==='function')hideModal(m);};if(typeof showModal==='function')showModal(m,ni);})()" >
-                            <i class="fas fa-user"></i>
-                            <span>修改梦角名称</span>
+                            <i class="fas fa-user"></i><span>修改梦角名称</span>
                         </button>
                         <button class="cs-name-btn" onclick="(function(){var m=document.getElementById('edit-modal'),ti=m.querySelector('#edit-modal-title'),ni=m.querySelector('#name-input'),sb=m.querySelector('#save-name');ti.textContent='修改我的昵称';ni.value=(typeof settings!=='undefined'?settings.myName:'我');sb.disabled=!ni.value.trim();sb.onclick=function(){var n=ni.value.trim();if(n){settings.myName=n;if(typeof throttledSaveData==='function')throttledSaveData();if(typeof updateUI==='function')updateUI();if(typeof showNotification==='function')showNotification('我的昵称已更新为「'+n+'」✦','success');}if(typeof hideModal==='function')hideModal(m);};if(typeof showModal==='function')showModal(m,ni);})()" >
-                            <i class="fas fa-user-circle"></i>
-                            <span>修改我方名称</span>
+                            <i class="fas fa-user-circle"></i><span>修改我方名称</span>
                         </button>
                     </div>
                     <p class="cs-hint">专为顶部昵称不可见的机型设置</p>
+                    <div class="nickname-inline-settings">
+                        <p class="cs-group-label">梦角自主选择昵称</p>
+                        <section class="nickname-settings-section">
+                            <h3>梦角给自己的昵称</h3>
+                            <label for="nickname-self-pool">昵称库（一行一个）</label>
+                            <textarea id="nickname-self-pool" class="modal-input nickname-pool-input" rows="4"></textarea>
+                            <div class="nickname-settings-grid">
+                                <label>判定间隔最短（小时）<input id="nickname-self-min" class="modal-input" type="number" min="1" max="8760"></label>
+                                <label>判定间隔最长（小时）<input id="nickname-self-max" class="modal-input" type="number" min="1" max="8760"></label>
+                                <label>更换概率（%）<input id="nickname-self-chance" class="modal-input" type="number" min="0" max="100"></label>
+                            </div>
+                            <div class="nickname-current" id="nickname-self-current"></div>
+                        </section>
+                        <section class="nickname-settings-section">
+                            <h3>梦角给你的昵称</h3>
+                            <label for="nickname-for-me-pool">昵称库（一行一个）</label>
+                            <textarea id="nickname-for-me-pool" class="modal-input nickname-pool-input" rows="4"></textarea>
+                            <div class="nickname-settings-grid">
+                                <label>判定间隔最短（小时）<input id="nickname-for-me-min" class="modal-input" type="number" min="1" max="8760"></label>
+                                <label>判定间隔最长（小时）<input id="nickname-for-me-max" class="modal-input" type="number" min="1" max="8760"></label>
+                                <label>更换概率（%）<input id="nickname-for-me-chance" class="modal-input" type="number" min="0" max="100"></label>
+                            </div>
+                            <div class="nickname-current" id="nickname-for-me-current"></div>
+                        </section>
+                        <div class="nickname-inline-actions">
+                            <button class="modal-btn modal-btn-primary" id="nickname-settings-save">保存昵称设置</button>
+                        </div>
+                    </div>
                 </div>
 
             </div>
@@ -2350,38 +2372,6 @@
 
 <div id="dg-editor-modal" style="display:none;"></div>
 
-<div class="modal" id="nickname-settings-modal">
-  <div class="modal-content nickname-settings-content">
-    <div class="modal-title"><i class="fas fa-heart"></i><span>昵称与称呼</span></div>
-    <p class="nickname-settings-intro">由你准备昵称库，梦角会分别决定是否更换自己的昵称，以及给你的称呼。两套计划独立运行。</p>
-    <section class="nickname-settings-section">
-      <h3>梦角给自己的昵称</h3>
-      <label for="nickname-self-pool">昵称库（一行一个）</label>
-      <textarea id="nickname-self-pool" class="modal-input nickname-pool-input" rows="5" placeholder="阿澈&#10;小澈&#10;澈澈"></textarea>
-      <div class="nickname-settings-grid">
-        <label>判定间隔最短（小时）<input id="nickname-self-min" class="modal-input" type="number" min="1" max="8760"></label>
-        <label>判定间隔最长（小时）<input id="nickname-self-max" class="modal-input" type="number" min="1" max="8760"></label>
-        <label>更换概率（%）<input id="nickname-self-chance" class="modal-input" type="number" min="0" max="100"></label>
-      </div>
-      <div class="nickname-current" id="nickname-self-current"></div>
-    </section>
-    <section class="nickname-settings-section">
-      <h3>梦角给你的昵称</h3>
-      <label for="nickname-for-me-pool">昵称库（一行一个）</label>
-      <textarea id="nickname-for-me-pool" class="modal-input nickname-pool-input" rows="5" placeholder="小朋友&#10;宝贝&#10;小月亮"></textarea>
-      <div class="nickname-settings-grid">
-        <label>判定间隔最短（小时）<input id="nickname-for-me-min" class="modal-input" type="number" min="1" max="8760"></label>
-        <label>判定间隔最长（小时）<input id="nickname-for-me-max" class="modal-input" type="number" min="1" max="8760"></label>
-        <label>更换概率（%）<input id="nickname-for-me-chance" class="modal-input" type="number" min="0" max="100"></label>
-      </div>
-      <div class="nickname-current" id="nickname-for-me-current"></div>
-    </section>
-    <div class="modal-buttons">
-      <button class="modal-btn modal-btn-secondary" id="nickname-settings-cancel">取消</button>
-      <button class="modal-btn modal-btn-primary" id="nickname-settings-save">保存设置</button>
-    </div>
-  </div>
-</div>
 
     <!-- == 核心层 == -->
     <script src="js/config.js?v=20261219-20"></script>

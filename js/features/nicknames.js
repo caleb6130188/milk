@@ -122,8 +122,7 @@
         setInput('nickname-for-me-max', settings.nicknameForMeIntervalMaxHours);
         setInput('nickname-for-me-chance', settings.nicknameForMeChance);
         renderCurrent();
-        if (typeof showModal === 'function') showModal($('nickname-settings-modal'));
-        else if ($('nickname-settings-modal')) $('nickname-settings-modal').style.display = 'flex';
+        // Settings are edited directly inside Chat Settings > Nickname.
     }
     function numberValue(id, fallback, min, max) {
         const n = Number($(id).value);
@@ -150,17 +149,16 @@
         renderCurrent();
         if (typeof throttledSaveData === 'function') throttledSaveData();
         if (typeof showNotification === 'function') showNotification('昵称设置已保存', 'success');
-        if (typeof hideModal === 'function') hideModal($('nickname-settings-modal'));
+
     }
     window.initNicknameSettings = function () {
         ensureDefaults();
-        const entry = $('nickname-settings-entry');
         const save = $('nickname-settings-save');
-        const cancel = $('nickname-settings-cancel');
-        if (entry) entry.addEventListener('click', openSettings);
         if (save) save.addEventListener('click', saveSettings);
-        if (cancel) cancel.addEventListener('click', () => hideModal($('nickname-settings-modal')));
         updateHeader();
+        const namesTab = document.querySelector('.cs-tab[data-panel="cs-panel-names"]');
+        if (namesTab) namesTab.addEventListener('click', openSettings);
+        openSettings();
     };
     window.initializeNicknameScheduler = function () { startScheduler(true); };
 })();

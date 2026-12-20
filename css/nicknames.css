@@ -23,3 +23,7 @@
 .nickname-current { color: var(--text-secondary); font: inherit; margin-top: 9px; }
 @media (max-width: 420px) { .nickname-settings-grid { grid-template-columns: 1fr; } .nickname-secondary { max-width: 55px; } }
 @media (max-width: 360px) { .nickname-secondary { display: none !important; } }
+.nickname-inline-settings { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-color); }
+.nickname-inline-settings > .cs-group-label { margin-bottom: 10px; }
+.nickname-inline-settings .nickname-settings-section { padding: 12px 0; }
+.nickname-inline-actions { display:flex; justify-content:flex-end; margin-top: 10px; }
