@@ -110,7 +110,7 @@
       type: 'gift_notice',
       text: '',
       giftSnapshot: { id: gift.id || original.giftId || '', name: gift.name || '礼物', emoji: gift.emoji || '🎁', image: gift.image || '' },
-      noticeText: accepter === 'user' ? '你收下了礼物' : (partnerName() + '收下了礼物'),
+      noticeText: accepter === 'user' ? (String(settings.nicknameForMeCurrent || '你') + '收下了礼物') : (partnerName() + '收下了礼物'),
       timestamp: new Date(),
       favorited: false,
       replyTo: null
