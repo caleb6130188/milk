@@ -1126,7 +1126,7 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     } else if (msg.type === 'red_envelope') {
         const amount = (Number(msg.amount) || 0).toFixed(2);
         const isMine = msg.sender === 'user';
-        const hint = msg.status === 'claimed' ? (isMine ? '对方已收下' : '已收下') : msg.status === 'returned' ? (isMine ? '对方已退回' : '已退回') : (isMine ? '等待对方处理' : '点击拆开红包');
+        const hint = msg.status === 'claimed' ? (isMine ? (msg.nameSnapshot?.partner || settings.partnerName || '对方') + '已收下' : '已收下') : msg.status === 'returned' ? (isMine ? (msg.nameSnapshot?.partner || settings.partnerName || '对方') + '已退回' : '已退回') : (isMine ? '等待' + (msg.nameSnapshot?.partner || settings.partnerName || '对方') + '处理' : '点击拆开红包');
         const safeText = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         const interactiveAttrs = isMine ? '' : ' role="button" tabindex="0"';
         const envelopeId = String(msg.id).replace(/[^a-zA-Z0-9_-]/g, '');
@@ -1134,11 +1134,11 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
             content = '<div class="red-envelope-chat-wrap">' +
                 '<div class="red-envelope-card red-envelope-card-open' + (isMine ? ' red-envelope-card-own' : ' red-envelope-card-incoming') + '"' + interactiveAttrs + ' data-envelope-id="' + envelopeId + '">' +
                 '<span class="red-envelope-icon"><i class="fas fa-envelope"></i></span>' +
-                '<span class="red-envelope-open-copy"><strong>' + (isMine ? '等待' + safeText(settings.partnerName || '对方') + '领取' : '等待' + safeText(settings.nicknameForMeCurrent || '你') + '领取') + '</strong><small>' + safeText(msg.greeting || '') + '</small></span>' +
+                '<span class="red-envelope-open-copy"><strong>' + (isMine ? '等待' + safeText((msg.nameSnapshot && msg.nameSnapshot.partner) || settings.partnerName || '对方') + '领取' : '等待' + safeText((msg.nameSnapshot && msg.nameSnapshot.forMe) || settings.nicknameForMeCurrent || '你') + '领取') + '</strong><small>' + safeText(msg.greeting || '') + '</small></span>' +
                 '<span class="red-envelope-chevron">›</span></div></div>';
         } else {
-            const resultTitle = msg.status === 'returned' ? (isMine ? safeText(settings.partnerName || '对方') + '退回了你的红包' : '你已退回' + safeText(settings.partnerName || '梦角') + '的红包') :
-                (isMine ? safeText(settings.partnerName || '对方') + '已收下你的红包' : '你已收下' + safeText(settings.partnerName || '梦角') + '的红包');
+            const resultTitle = msg.status === 'returned' ? (isMine ? safeText((msg.nameSnapshot && msg.nameSnapshot.partner) || settings.partnerName || '对方') + '退回了你的红包' : '你已退回' + safeText((msg.nameSnapshot && msg.nameSnapshot.partner) || settings.partnerName || '梦角') + '的红包') :
+                (isMine ? safeText((msg.nameSnapshot && msg.nameSnapshot.partner) || settings.partnerName || '对方') + '已收下你的红包' : '你已收下' + safeText((msg.nameSnapshot && msg.nameSnapshot.partner) || settings.partnerName || '梦角') + '的红包');
             content = '<div class="red-envelope-result' + (isMine ? ' red-envelope-result-own' : '') + '">' +
                 '<div class="red-envelope-result-title"><span class="red-envelope-result-icon"><i class="fas fa-envelope"></i></span>' + resultTitle + '</div>' +
                 '<strong class="red-envelope-result-amount">¥' + amount + '</strong>' +
@@ -1150,7 +1150,7 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         const art = gift.image && (gift.image.indexOf('data:image/') === 0 || gift.image.indexOf('https://') === 0 || gift.image.indexOf('http://') === 0)
             ? '<img src="' + safe(gift.image) + '" alt="" class="gift-chat-art">'
             : '<span class="gift-chat-art gift-chat-emoji">' + safe(gift.image || gift.emoji || '🎁') + '</span>';
-        const noticeLabel = msg.sender === 'user' ? String(settings.nicknameForMeCurrent || '你') + '收下了礼物' : (msg.sender ? String(settings.partnerName || '梦角') + '收下了礼物' : (msg.noticeText || '收下了礼物'));
+        const noticeLabel = msg.noticeText || '收下了礼物';
         content = '<div class="gift-chat-card gift-chat-acceptance-card">' +
             '<div class="gift-chat-sender">' + safe(noticeLabel) + '</div>' +
             '<div class="gift-chat-card-head">' + art +
@@ -1160,12 +1160,13 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         const gift = msg.giftSnapshot || {};
         const safe = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         const isMine = msg.sender === 'user';
-        const status = msg.status === 'accepted' ? (isMine ? safe(settings.partnerName || '对方') + '已收下' : '已收下') : msg.status === 'returned' ? (isMine ? safe(settings.partnerName || '对方') + '已退回' : '已退回') : (isMine ? '等待' + safe(settings.partnerName || '对方') + '处理' : '点击查看礼物');
+        const partnerAtSend = (msg.nameSnapshot && msg.nameSnapshot.partner) || settings.partnerName || '对方';
+        const status = msg.status === 'accepted' ? (isMine ? safe(partnerAtSend) + '已收下' : '已收下') : msg.status === 'returned' ? (isMine ? safe(partnerAtSend) + '已退回' : '已退回') : (isMine ? '等待' + safe(partnerAtSend) + '处理' : '点击查看礼物');
         const art = gift.image && (gift.image.indexOf('data:image/') === 0 || gift.image.indexOf('https://') === 0 || gift.image.indexOf('http://') === 0)
             ? '<img src="' + safe(gift.image) + '" alt="" class="gift-chat-art">'
             : '<span class="gift-chat-art gift-chat-emoji">' + safe(gift.image || gift.emoji || '🎁') + '</span>';
         const id = safe(msg.id);
-        const senderLabel = isMine ? '你送给' + safe(settings.partnerName || '对方') + '的礼物' : safe(settings.partnerName || '梦角') + '送给' + safe(settings.nicknameForMeCurrent || '你') + '的礼物';
+        const senderLabel = isMine ? '你送给' + safe(partnerAtSend) + '的礼物' : safe(partnerAtSend) + '送给' + safe((msg.nameSnapshot && msg.nameSnapshot.forMe) || settings.nicknameForMeCurrent || '你') + '的礼物';
         content = '<div class="gift-chat-card" data-gift-message-id="' + id + '">' +
             '<div class="gift-chat-sender">' + senderLabel + '</div>' +
             '<div class="gift-chat-card-head">' + art +
