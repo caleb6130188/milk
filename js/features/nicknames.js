@@ -86,7 +86,6 @@
         return true;
     }
     function checkSchedules() {
-        if (!window.settings) return;
         const now = Date.now();
         let changed = false;
         if (settings.nicknameSelfPool.length && (!settings.nicknameSelfNextCheck || now >= Number(settings.nicknameSelfNextCheck))) changed = runOne('self') || changed;
@@ -162,6 +161,6 @@
         if (save) save.addEventListener('click', saveSettings);
         if (cancel) cancel.addEventListener('click', () => hideModal($('nickname-settings-modal')));
         updateHeader();
-        startScheduler(true);
     };
+    window.initializeNicknameScheduler = function () { startScheduler(true); };
 })();
