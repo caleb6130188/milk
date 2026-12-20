@@ -1,6 +1,7 @@
 function setupEventListeners() {
     try {
         initCoreListeners();
+        if (typeof initNicknameSettings === 'function') initNicknameSettings();
         initModalListeners();
         initChatActionListeners();
         initHeaderAndSettingsListeners();

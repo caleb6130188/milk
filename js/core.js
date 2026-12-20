@@ -871,6 +871,7 @@ function manageAutoSendTimer() {
             DOMElements.partner.status.textContent = settings.partnerStatus || '在线';
             DOMElements.me.statusText.textContent = settings.myStatus;
             if (typeof window.updateDynamicNames === 'function') window.updateDynamicNames();
+            if (typeof window.updateNicknameHeader === 'function') window.updateNicknameHeader();
             document.documentElement.style.setProperty('--font-size', `${settings.fontSize}px`);
             
             const fontToUse = settings.messageFontFamily || "'Noto Serif SC', serif";

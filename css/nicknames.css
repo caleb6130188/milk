@@ -1,0 +1,19 @@
+.nickname-secondary {
+    display: block;
+    font: inherit;
+    color: var(--text-secondary);
+    line-height: inherit;
+    opacity: .82;
+}
+.nickname-secondary[hidden] { display: none !important; }
+.nickname-settings-content { max-height: min(88vh, 820px); overflow-y: auto; }
+.nickname-settings-intro { color: var(--text-secondary); font-size: inherit; line-height: 1.5; margin: 0 0 14px; }
+.nickname-settings-section { padding: 13px 0; border-top: 1px solid var(--border-color); }
+.nickname-settings-section h3 { margin: 0 0 10px; color: var(--text-primary); font: inherit; font-weight: 600; }
+.nickname-settings-section label { display: block; color: var(--text-secondary); font: inherit; margin-bottom: 7px; }
+.nickname-pool-input { width: 100%; resize: vertical; box-sizing: border-box; }
+.nickname-settings-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 10px; }
+.nickname-settings-grid label { min-width: 0; font-size: inherit; }
+.nickname-settings-grid input { width: 100%; box-sizing: border-box; margin-top: 5px; }
+.nickname-current { color: var(--text-secondary); font: inherit; margin-top: 9px; }
+@media (max-width: 420px) { .nickname-settings-grid { grid-template-columns: 1fr; } }
