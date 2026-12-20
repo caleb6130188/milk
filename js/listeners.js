@@ -3321,7 +3321,7 @@ window.exitCollapseMode = function() {
 
 // 正在挑选字卡：十种样式可切换，并保存到当前设置
 window.setTypingIndicatorStyle = function(style) {
-    const allowed = ["floating","carousel","sparkle","letter","booklet","openbook","draw","rotate","organize","heart"];
+    const allowed = ["floating","carousel","sparkle","letter","booklet","openbook","draw","rotate","organize","heart","apple-companion"];
     if (!allowed.includes(style)) return;
     settings.typingIndicatorStyle = style;
     const indicator = document.getElementById('typing-indicator');
