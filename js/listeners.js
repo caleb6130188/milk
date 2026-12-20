@@ -428,6 +428,8 @@ window.setReadReceiptStyle = function(style) {
 const _chatSettingsEl = document.getElementById('chat-settings');
 if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
     hideModal(DOMElements.settingsModal.modal);
+    // 先打开面板，再同步各项设置；单个设置初始化异常不应阻止面板显示。
+    showModal(DOMElements.chatModal.modal);
     
     const toggleSyncMap = {
         '#reply-toggle': { prop: 'replyEnabled', name: '引用回复' },
@@ -1189,6 +1191,8 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
             const _appearanceEl = document.getElementById('appearance-settings');
             if (_appearanceEl) _appearanceEl.addEventListener('click', () => {
                 hideModal(DOMElements.settingsModal.modal);
+                // 先显示外观面板，后续图库或主题初始化失败也不会让入口看起来失效。
+                showModal(DOMElements.appearanceModal.modal);
                 window.hideAppearancePanel && window.hideAppearancePanel();
                 renderBackgroundGallery();
                 renderThemeSchemesList();
