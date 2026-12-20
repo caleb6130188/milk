@@ -34,6 +34,9 @@
         const hours = randomBetween(settings[minKey], settings[maxKey]);
         settings[key] = Date.now() + hours * 3600000;
     }
+    function refreshNameDependentMessages() {
+        if (typeof renderMessages === 'function') renderMessages(true);
+    }
     function updateHeader() {
         const partner = $('partner-chosen-nickname');
         const mine = $('my-chosen-nickname');
@@ -92,6 +95,7 @@
         if (settings.nicknameForMePool.length && (!settings.nicknameForMeNextCheck || now >= Number(settings.nicknameForMeNextCheck))) changed = runOne('forMe') || changed;
         if (changed) {
             updateHeader();
+            refreshNameDependentMessages();
             if (typeof throttledSaveData === 'function') throttledSaveData();
         }
     }
@@ -130,7 +134,7 @@
                 const pool = cleanPool(settings[key]); pool[index] = value; settings[key] = pool;
                 const currentKey = isSelf ? 'nicknameSelfCurrent' : 'nicknameForMeCurrent';
                 if (settings[currentKey] === name) settings[currentKey] = value;
-                renderPool(kind); renderCurrent(); updateHeader();
+                renderPool(kind); renderCurrent(); updateHeader(); refreshNameDependentMessages();
                 if (typeof throttledSaveData === 'function') throttledSaveData();
             });
             const remove = document.createElement('button');
@@ -139,7 +143,7 @@
                 const pool = cleanPool(settings[key]); pool.splice(index, 1); settings[key] = pool;
                 const currentKey = isSelf ? 'nicknameSelfCurrent' : 'nicknameForMeCurrent';
                 if (!pool.includes(settings[currentKey])) settings[currentKey] = pool.length ? pool[0] : '';
-                renderPool(kind); renderCurrent(); updateHeader();
+                renderPool(kind); renderCurrent(); updateHeader(); refreshNameDependentMessages();
                 if (typeof throttledSaveData === 'function') throttledSaveData();
             });
             actions.append(edit, remove); item.append(label, actions); list.appendChild(item);
@@ -196,7 +200,7 @@
         else settings.nicknameSelfNextCheck = null;
         if (forMePool.length) schedule('nicknameForMeNextCheck', 'nicknameForMeIntervalMinHours', 'nicknameForMeIntervalMaxHours');
         else settings.nicknameForMeNextCheck = null;
-        updateHeader(); renderCurrent();
+        updateHeader(); renderCurrent(); refreshNameDependentMessages();
         if (typeof throttledSaveData === 'function') throttledSaveData();
         if (typeof showNotification === 'function') showNotification('昵称设置已保存', 'success');
     }
