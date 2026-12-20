@@ -1025,7 +1025,7 @@ function openDecisionBuilder() {
         modal.querySelector('#decision-builder-cancel').addEventListener('click', () => hideModal(modal));
         modal.querySelector('#decision-builder-send').addEventListener('click', sendDecisionQuestion);
     }
-    decisionOptions = ['选项 1', '选项 2'];
+    decisionOptions = ['', ''];
     modal.querySelector('#decision-question').value = '';
     modal.querySelector('input[name="decision-mode"][value="single"]').checked = true;
     renderDecisionOptions();
