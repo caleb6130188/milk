@@ -1134,7 +1134,7 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
             content = '<div class="red-envelope-chat-wrap">' +
                 '<div class="red-envelope-card red-envelope-card-open' + (isMine ? ' red-envelope-card-own' : ' red-envelope-card-incoming') + '"' + interactiveAttrs + ' data-envelope-id="' + envelopeId + '">' +
                 '<span class="red-envelope-icon"><i class="fas fa-envelope"></i></span>' +
-                '<span class="red-envelope-open-copy"><strong>' + (isMine ? '心意已送达' : '给你的一份心意') + '</strong><small>' + safeText(msg.greeting || '') + '</small></span>' +
+                '<span class="red-envelope-open-copy"><strong>' + (isMine ? '等待' + safeText(settings.partnerName || '对方') + '领取' : '给你的一份心意') + '</strong><small>' + safeText(msg.greeting || '') + '</small></span>' +
                 '<span class="red-envelope-chevron">›</span></div></div>';
         } else {
             const resultTitle = msg.status === 'returned' ? (isMine ? '对方退回了你的红包' : '你已退回' + safeText(settings.partnerName || '梦角') + '的红包') :
