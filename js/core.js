@@ -931,7 +931,7 @@ function manageAutoSendTimer() {
                     el.classList.toggle('active', val);
                 }
             }
-            const _typingStyles = ["floating","carousel","sparkle","letter","booklet","openbook","draw","rotate","organize","heart"];
+            const _typingStyles = ["floating","carousel","sparkle","letter","booklet","openbook","draw","rotate","organize","heart","apple-companion"];
             const _typingStyle = _typingStyles.includes(settings.typingIndicatorStyle) ? settings.typingIndicatorStyle : 'floating';
             settings.typingIndicatorStyle = _typingStyle;
             const _typingIndicator = document.getElementById('typing-indicator');
