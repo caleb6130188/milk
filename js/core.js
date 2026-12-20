@@ -425,6 +425,21 @@ const loadData = async () => {
             }
         }
 
+        // 旧版本消息没有昵称快照：首次升级时将当前显示的称呼固定下来，
+        // 避免之后修改昵称时历史红包/礼物卡片跟着变化。
+        let nicknameSnapshotsMigrated = false;
+        messages.forEach(msg => {
+            if (!msg || (msg.type !== 'red_envelope' && msg.type !== 'gift')) return;
+            if (!msg.nameSnapshot) {
+                msg.nameSnapshot = {
+                    partner: String(settings.partnerName || '梦角'),
+                    forMe: String(settings.nicknameForMeCurrent || '你')
+                };
+                nicknameSnapshotsMigrated = true;
+            }
+        });
+        if (nicknameSnapshotsMigrated) setTimeout(() => saveData(), 0);
+
         if (savedBgGallery) {
             savedBackgrounds = savedBgGallery;
         } else {
