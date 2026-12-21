@@ -978,6 +978,10 @@
             display: flex;
             flex-direction: column;
             max-width: 100%;
+            position: relative;
+            /* 为消息操作栏预留独立区域，避免覆盖消息内容 */
+            padding-top: 36px;
+            box-sizing: border-box;
         }
 
         @keyframes messageAppear {
@@ -1064,19 +1068,26 @@
         }
         .message-meta-actions {
             position: absolute;
-            top: -12px;
+            top: 0;
             background-color: var(--secondary-bg);
+            border: 1px solid var(--border-color);
             border-radius: 20px;
             box-shadow: var(--shadow);
             display: flex;
+            gap: 2px;
             padding: 4px 6px;
             opacity: 0;
-            transform: translateY(5px);
-            transition: var(--transition);
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(4px);
+            transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
             z-index: 2;
         }
-        .message-content-wrapper:hover .message-meta-actions {
+        .message-content-wrapper:hover .message-meta-actions,
+        .message-content-wrapper:focus-within .message-meta-actions {
             opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
             transform: translateY(0);
         }
         .message-wrapper.sent .message-meta-actions {
