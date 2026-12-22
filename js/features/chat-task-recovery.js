@@ -42,9 +42,10 @@
   };
   const safeAdd = async (task) => {
     if (task.kind === 'action') {
-      if (task.action === 'read') { markRead(); return; }
+      if (task.action === 'read') { markRead(); state.completedActions.push(task.id); state.completedActions = state.completedActions.slice(-200); await save(); return; }
       if (state.completedActions.includes(task.id)) return;
       state.completedActions.push(task.id);
+      state.completedActions = state.completedActions.slice(-200);
       await save();
       if (task.action === 'envelope') {
         if (typeof window.addPartnerRedEnvelope === 'function') window.addPartnerRedEnvelope(task.amount, task.greeting);
@@ -83,7 +84,7 @@
       plan.push({ id: makeId(), kind: 'message', dueAt: delayNext(), message, notify: notify || '', sound: sound !== false });
     };
 
-    if (job.decision) {
+    if (job.decision && Date.now() - Number(job.decision.createdAt || 0) < 120000) {
       const d = job.decision;
       const chosen = d.options.slice();
       for (let i = chosen.length - 1; i > 0; i--) {
@@ -341,8 +342,14 @@
   };
   window.resumeDurableChatTasks = async function () {
     try {
+      const queuedBeforeRestore = state.queue.slice();
       const saved = await localforage.getItem(storageKey());
-      if (saved && saved.version === 1) state = { version: 1, active: saved.active || null, queue: Array.isArray(saved.queue) ? saved.queue : [], autonomyDueAt: saved.autonomyDueAt || null, autonomyPending: saved.autonomyPending || null, completedActions: Array.isArray(saved.completedActions) ? saved.completedActions : [] };
+      if (saved && saved.version === 1) {
+        const restoredQueue = Array.isArray(saved.queue) ? saved.queue : [];
+        const known = new Set(restoredQueue.map(item => item.id));
+        queuedBeforeRestore.forEach(item => { if (!known.has(item.id)) restoredQueue.push(item); });
+        state = { version: 1, active: saved.active || null, queue: restoredQueue, autonomyDueAt: saved.autonomyDueAt || null, autonomyPending: saved.autonomyPending || null, completedActions: Array.isArray(saved.completedActions) ? saved.completedActions : [] };
+      } else if (queuedBeforeRestore.length) state.queue = queuedBeforeRestore;
       ready = true;
       if (state.active) showTyping();
       await save();
