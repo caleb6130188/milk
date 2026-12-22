@@ -1259,7 +1259,7 @@ const autoSendSlider = document.getElementById('auto-send-slider');
 const autoSendValue = document.getElementById('auto-send-value');
 
 const updateAutoSendUI = () => {
-    const enabled = settings.autoSendEnabled === true;
+    const enabled = !!settings.autoSendEnabled;
     if (autoSendToggle) autoSendToggle.classList.toggle('active', enabled);
     if (autoSendControl) autoSendControl.style.display = enabled ? "flex" : "none";
     const storedInterval = Number(settings.autoSendInterval);
