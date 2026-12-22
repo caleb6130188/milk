@@ -51,6 +51,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         updateLoader('正在读取记忆存档...', '40%');
         await safeAwait(loadData());
+        // loadData() 会异步恢复用户设置；此时再同步设置控件，避免界面仍显示启动默认值。
+        if (typeof window.syncChatSettingsUI === 'function') window.syncChatSettingsUI();
         if (typeof window.initializeNicknameScheduler === 'function') window.initializeNicknameScheduler();
         if (typeof window.scheduleWordCardAutonomy === 'function') window.scheduleWordCardAutonomy(true);
         await safeAwait(initializeEnvelopeSystem?.());
