@@ -851,9 +851,14 @@ function manageAutoSendTimer() {
         const intervalMs = settings.autoSendInterval * 60 * 1000;
         
         autoSendTimer = setInterval(() => {
-            if (!document.body.classList.contains('batch-favorite-mode')) {
-                simulateReply(); 
-            }
+            if (document.body.classList.contains('batch-favorite-mode')) return;
+
+            // 与对方状态更换使用相同的两阶段独立随机判断：
+            // 先判断是否在场，再判断是否想主动发消息；两次均通过才发送。
+            if (Math.random() >= 0.5) return;
+            if (Math.random() >= 0.5) return;
+
+            simulateReply();
         }, intervalMs);
     }
 }
