@@ -258,7 +258,7 @@ function renderReplyLibrary() {\n    if (currentMajorTab === 'atmosphere' && cur
         const topList = Array.isArray(saved.topList) ? saved.topList : (typeof saved.top === 'string' ? [saved.top] : defaults.topList);
         const bottomList = Array.isArray(saved.bottomList) ? saved.bottomList : (typeof saved.bottom === 'string' ? [saved.bottom] : defaults.bottomList);
         const escapeHtml = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        const renderLines = values => values.map(escapeHtml).join('\\n');
+        const renderLines = values => values.map(escapeHtml).join('\n');
 
         list.innerHTML = [
             '<div style="padding:14px 14px 24px;display:flex;flex-direction:column;gap:14px;">',
@@ -278,7 +278,7 @@ function renderReplyLibrary() {\n    if (currentMajorTab === 'atmosphere' && cur
         const topInput = document.getElementById('private-splash-top-list');
         const bottomInput = document.getElementById('private-splash-bottom-list');
         const feedback = document.getElementById('private-splash-copy-feedback');
-        const parseLines = value => value.split(/\\r?\\n/).map(item => item.trim()).filter(Boolean);
+        const parseLines = value => value.split(/\\r?\n/).map(item => item.trim()).filter(Boolean);
         document.getElementById('private-splash-copy-save').addEventListener('click', () => {
             const value = { topList: parseLines(topInput.value), bottomList: parseLines(bottomInput.value) };
             if (!value.topList.length || !value.bottomList.length) {
@@ -294,8 +294,8 @@ function renderReplyLibrary() {\n    if (currentMajorTab === 'atmosphere' && cur
             }
         });
         document.getElementById('private-splash-copy-reset').addEventListener('click', () => {
-            topInput.value = defaults.topList.join('\\n');
-            bottomInput.value = defaults.bottomList.join('\\n');
+            topInput.value = defaults.topList.join('\n');
+            bottomInput.value = defaults.bottomList.join('\n');
             try {
                 localStorage.removeItem('privateSplashCopy');
                 if (feedback) feedback.textContent = '已恢复默认文案库。';
