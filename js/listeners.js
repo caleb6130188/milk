@@ -479,20 +479,9 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
 
     setSelect('sound-partner-poke-preset', settings.partnerPokeSoundPreset || 'tone_low');
     setSoundUrlInput('sound-partner-poke-custom-url', (settings.partnerPokeCustomSoundUrl || '').trim() || legacyCustom);
-    document.querySelectorAll('.time-fmt-opt').forEach(opt => {
-        opt.classList.toggle('active', opt.dataset.fmt === (settings.timeFormat || 'HH:mm'));
-    });
-    const autoToggle = document.getElementById('auto-send-toggle');
-    if (autoToggle) autoToggle.classList.toggle('active', !!settings.autoSendEnabled);
-    updateAutoSendUI();
-    updateDelayUI();
+    if (typeof window.syncChatSettingsUI === 'function') window.syncChatSettingsUI();
     const immToggle = document.getElementById('immersive-toggle');
     if (immToggle) immToggle.classList.toggle('active', document.body.classList.contains('immersive-mode'));
-    const rrStyle = settings.readReceiptStyle || 'icon';
-    const rrIconBtn = document.getElementById('rr-style-icon');
-    const rrTextBtn = document.getElementById('rr-style-text');
-    if (rrIconBtn) { rrIconBtn.className = rrStyle === 'icon' ? 'modal-btn modal-btn-primary' : 'modal-btn modal-btn-secondary'; rrIconBtn.style.cssText = 'padding:5px 12px;font-size:12px;'; }
-    if (rrTextBtn) { rrTextBtn.className = rrStyle === 'text' ? 'modal-btn modal-btn-primary' : 'modal-btn modal-btn-secondary'; rrTextBtn.style.cssText = 'padding:5px 12px;font-size:12px;'; }
     
     showModal(DOMElements.chatModal.modal);
     setupAvatarFrameSettings();
@@ -1022,13 +1011,18 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
             };
 
             function updateDelayUI() {
-                minDelaySlider.value = settings.replyDelayMin;
-                const minSec = settings.replyDelayMin / 1000;
+                if (!minDelaySlider || !minDelayValue || !maxDelaySlider || !maxDelayValue) return;
+                const minValue = Number(settings.replyDelayMin);
+                const maxValue = Number(settings.replyDelayMax);
+                const safeMin = Number.isFinite(minValue) ? minValue : 3000;
+                const safeMax = Number.isFinite(maxValue) ? maxValue : 7000;
+                minDelaySlider.value = String(safeMin);
+                const minSec = safeMin / 1000;
                 minDelayValue.textContent = minSec >= 60 ? `${(minSec/60).toFixed(1)}分钟` : `${minSec.toFixed(0)}s`;
-                maxDelaySlider.value = settings.replyDelayMax;
-                const maxSec = settings.replyDelayMax / 1000;
+                maxDelaySlider.min = String(safeMin);
+                maxDelaySlider.value = String(safeMax);
+                const maxSec = safeMax / 1000;
                 maxDelayValue.textContent = maxSec >= 60 ? `${(maxSec/60).toFixed(1)}分钟` : `${maxSec.toFixed(0)}s`;
-                maxDelaySlider.min = settings.replyDelayMin; 
             }
             updateDelayUI();
 
@@ -1265,36 +1259,62 @@ const autoSendSlider = document.getElementById('auto-send-slider');
 const autoSendValue = document.getElementById('auto-send-value');
 
 const updateAutoSendUI = () => {
-    autoSendToggle.classList.toggle('active', !!settings.autoSendEnabled);
-    autoSendControl.style.display = settings.autoSendEnabled ? "flex" : "none";
-    const currentVal = settings.autoSendInterval || 5;
-    autoSendSlider.value = currentVal;
-    autoSendValue.textContent = `${currentVal}分钟`;
+    const enabled = settings.autoSendEnabled === true;
+    if (autoSendToggle) autoSendToggle.classList.toggle('active', enabled);
+    if (autoSendControl) autoSendControl.style.display = enabled ? "flex" : "none";
+    const storedInterval = Number(settings.autoSendInterval);
+    const currentVal = Number.isFinite(storedInterval) && storedInterval >= 1 ? storedInterval : 5;
+    if (autoSendSlider) autoSendSlider.value = String(currentVal);
+    if (autoSendValue) autoSendValue.textContent = `${currentVal}分钟`;
+};
+
+// 设置数据由 loadData() 异步载入；在载入完成后统一回填界面，
+// 避免控件停留在启动时的默认值，或首次点击只是在纠正旧界面状态。
+window.syncChatSettingsUI = function syncChatSettingsUI() {
+    const timeFormat = settings.timeFormat || 'HH:mm';
+    document.querySelectorAll('.time-fmt-opt').forEach(opt => {
+        opt.classList.toggle('active', opt.dataset.fmt === timeFormat);
+    });
+
+    const receiptStyle = settings.readReceiptStyle === 'text' ? 'text' : 'icon';
+    const iconBtn = document.getElementById('rr-style-icon');
+    const textBtn = document.getElementById('rr-style-text');
+    if (iconBtn) {
+        iconBtn.className = receiptStyle === 'icon' ? 'modal-btn modal-btn-primary' : 'modal-btn modal-btn-secondary';
+        iconBtn.style.cssText = 'padding:5px 12px;font-size:12px;';
+    }
+    if (textBtn) {
+        textBtn.className = receiptStyle === 'text' ? 'modal-btn modal-btn-primary' : 'modal-btn modal-btn-secondary';
+        textBtn.style.cssText = 'padding:5px 12px;font-size:12px;';
+    }
+
+    updateDelayUI();
+    updateAutoSendUI();
 };
 
 updateAutoSendUI();
 
-autoSendToggle.addEventListener('click', () => {
+if (autoSendToggle) autoSendToggle.addEventListener('click', () => {
     settings.autoSendEnabled = !settings.autoSendEnabled;
     updateAutoSendUI();
-    manageAutoSendTimer(); 
+    manageAutoSendTimer();
     throttledSaveData();
     showNotification(`主动发送已${settings.autoSendEnabled ? '开启' : '关闭'}`, 'success');
 });
 
-autoSendSlider.value = settings.autoSendInterval || 5;
-autoSendValue.textContent = `${settings.autoSendInterval || 5}分钟`;
+if (autoSendSlider) {
+    autoSendSlider.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        if (!Number.isFinite(val)) return;
+        settings.autoSendInterval = val;
+        if (autoSendValue) autoSendValue.textContent = `${val}分钟`;
+    });
 
-autoSendSlider.addEventListener('input', (e) => {
-    const val = parseInt(e.target.value);
-    settings.autoSendInterval = val;
-    autoSendValue.textContent = `${val}分钟`;
-});
-
-autoSendSlider.addEventListener('change', () => {
-    manageAutoSendTimer(); 
-    throttledSaveData();
-});
+    autoSendSlider.addEventListener('change', () => {
+        manageAutoSendTimer();
+        throttledSaveData();
+    });
+}
 
             const resetBgBtn = document.getElementById('reset-default-bg');
             if (resetBgBtn) {
