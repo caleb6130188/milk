@@ -185,7 +185,7 @@ function renderReplyLibraryRaf() {
     });
 }
 
-function renderReplyLibrary() {
+function renderReplyLibrary() {\n    if (currentMajorTab === 'atmosphere' && currentSubTab === 'splash-copy') { /* custom panel rendered below */ }
     if (currentMajorTab === 'announcement') return;
     const list = document.getElementById('custom-replies-list');
     const titleEl = document.getElementById('cr-modal-title');
@@ -213,6 +213,23 @@ function renderReplyLibrary() {
                 renderReplyLibrary();
             });
         });
+        if (currentMajorTab === 'atmosphere') {
+            const splashTab = document.createElement('button');
+            splashTab.type = 'button';
+            splashTab.className = 'reply-tab-btn' + (currentSubTab === 'splash-copy' ? ' active' : '');
+            splashTab.dataset.id = 'splash-copy';
+            splashTab.textContent = '开屏文案';
+            splashTab.addEventListener('click', () => {
+                currentSubTab = 'splash-copy';
+                _batchModeActive = false;
+                _batchSelectedIndices.clear();
+                _activeGroupFilter = null;
+                _searchVisible = false;
+                _searchQuery = '';
+                renderReplyLibrary();
+            });
+            subTabsContainer.appendChild(splashTab);
+        }
     }
 
     list.innerHTML = '';
@@ -220,6 +237,75 @@ function renderReplyLibrary() {
 
     const activeTabConfig = currentConfig.tabs.find(t => t.id === currentSubTab);
     if (activeTabConfig) list.classList.add(activeTabConfig.mode + '-mode');
+
+    if (currentMajorTab === 'atmosphere' && currentSubTab === 'splash-copy') {
+        _renderModernToolbar();
+        const toolbar = document.getElementById('cr-toolbar');
+        const batchToolbar = document.getElementById('batch-ops-toolbar');
+        const addButton = document.getElementById('add-custom-reply');
+        if (toolbar) toolbar.style.display = 'none';
+        if (batchToolbar) batchToolbar.style.display = 'none';
+        if (addButton) addButton.style.display = 'none';
+
+        const defaults = {
+            topList: ['A LITTLE WORLD, JUST FOR US'],
+            bottomList: ['无论天空如何变换，我们都在彼此身边']
+        };
+        const saved = (() => {
+            try { return JSON.parse(localStorage.getItem('privateSplashCopy') || '{}'); }
+            catch (error) { return {}; }
+        })();
+        const topList = Array.isArray(saved.topList) ? saved.topList : (typeof saved.top === 'string' ? [saved.top] : defaults.topList);
+        const bottomList = Array.isArray(saved.bottomList) ? saved.bottomList : (typeof saved.bottom === 'string' ? [saved.bottom] : defaults.bottomList);
+        const escapeHtml = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const renderLines = values => values.map(escapeHtml).join('\n');
+
+        list.innerHTML = [
+            '<div style="padding:14px 14px 24px;display:flex;flex-direction:column;gap:14px;">',
+            '<div style="padding:14px 15px;border:1px solid rgba(var(--accent-color-rgb),.2);border-radius:14px;background:linear-gradient(135deg,rgba(var(--accent-color-rgb),.1),rgba(var(--accent-color-rgb),.025));">',
+            '<div style="font-size:13px;font-weight:650;color:var(--text-primary);margin-bottom:6px;"><i class="fas fa-sparkles" style="color:var(--accent-color);margin-right:7px;"></i>开场动画文案库</div>',
+            '<div style="font-size:11px;line-height:1.6;color:var(--text-secondary);">上下两组文案独立管理。每行是一条文案；每次开屏分别从两组中等概率随机抽取一条，允许重复抽中。</div>',
+            '</div>',
+            '<label style="display:block;"><span style="display:block;font-size:12px;font-weight:600;color:var(--text-primary);margin-bottom:7px;">上方文字库 <span style="color:var(--text-secondary);font-weight:400;">（每行一条）</span></span>',
+            '<textarea id="private-splash-top-list" rows="5" placeholder="A LITTLE WORLD, JUST FOR US" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--border-color);border-radius:10px;background:var(--primary-bg);color:var(--text-primary);font:13px/1.7 var(--font-family);outline:none;resize:vertical;">' + renderLines(topList) + '</textarea></label>',
+            '<label style="display:block;"><span style="display:block;font-size:12px;font-weight:600;color:var(--text-primary);margin-bottom:7px;">下方文字库 <span style="color:var(--text-secondary);font-weight:400;">（每行一条）</span></span>',
+            '<textarea id="private-splash-bottom-list" rows="5" placeholder="无论天空如何变换，我们都在彼此身边" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--border-color);border-radius:10px;background:var(--primary-bg);color:var(--text-primary);font:13px/1.7 var(--font-family);outline:none;resize:vertical;">' + renderLines(bottomList) + '</textarea></label>',
+            '<div style="display:flex;gap:8px;"><button type="button" id="private-splash-copy-save" class="modal-btn modal-btn-primary" style="flex:1;"><i class="fas fa-save" style="margin-right:6px;"></i>保存文案库</button><button type="button" id="private-splash-copy-reset" class="modal-btn modal-btn-secondary" style="flex:1;">恢复默认</button></div>',
+            '<div id="private-splash-copy-feedback" aria-live="polite" style="min-height:16px;font-size:11px;color:var(--text-secondary);text-align:center;"></div>',
+            '</div>'
+        ].join('');
+
+        const topInput = document.getElementById('private-splash-top-list');
+        const bottomInput = document.getElementById('private-splash-bottom-list');
+        const feedback = document.getElementById('private-splash-copy-feedback');
+        const parseLines = value => value.split(/\r?\n/).map(item => item.trim()).filter(Boolean);
+        document.getElementById('private-splash-copy-save').addEventListener('click', () => {
+            const value = { topList: parseLines(topInput.value), bottomList: parseLines(bottomInput.value) };
+            if (!value.topList.length || !value.bottomList.length) {
+                if (feedback) feedback.textContent = '上下两组都至少保留一条文案哦。';
+                return;
+            }
+            try {
+                localStorage.setItem('privateSplashCopy', JSON.stringify(value));
+                if (feedback) feedback.textContent = '已保存！下次开屏将分别随机抽取上下文案。';
+                if (typeof showNotification === 'function') showNotification('开场动画文案库已保存', 'success');
+            } catch (error) {
+                if (feedback) feedback.textContent = '保存失败，请检查浏览器存储空间。';
+            }
+        });
+        document.getElementById('private-splash-copy-reset').addEventListener('click', () => {
+            topInput.value = defaults.topList.join('\n');
+            bottomInput.value = defaults.bottomList.join('\n');
+            try {
+                localStorage.removeItem('privateSplashCopy');
+                if (feedback) feedback.textContent = '已恢复默认文案库。';
+                if (typeof showNotification === 'function') showNotification('已恢复开屏默认文案', 'success');
+            } catch (error) {
+                if (feedback) feedback.textContent = '恢复默认失败，请重试。';
+            }
+        });
+        return;
+    }
 
     _renderModernToolbar();
 
