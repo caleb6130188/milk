@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const KEY = 'durableChatTaskState';
-  let state = { version: 1, active: null, queue: [] };
+  let state = { version: 1, active: null, queue: [], autonomyDueAt: null, autonomyPending: null, completedActions: [] };
   let ready = false;
   let timer = null;
   let pumping = false;
@@ -42,6 +42,10 @@
   };
   const safeAdd = async (task) => {
     if (task.kind === 'action') {
+      if (task.action === 'read') { markRead(); return; }
+      if (state.completedActions.includes(task.id)) return;
+      state.completedActions.push(task.id);
+      await save();
       if (task.action === 'envelope') {
         if (typeof window.addPartnerRedEnvelope === 'function') window.addPartnerRedEnvelope(task.amount, task.greeting);
       } else if (task.action === 'gift') {
@@ -67,6 +71,7 @@
 
   function makePlan(job) {
     const plan = [];
+    if (job.kind === 'user') plan.push({ id: makeId(), kind: 'action', action: 'read', dueAt: Date.now() + 1500 + Math.random() * 2500 });
     let elapsed = 0;
     const delayNext = () => {
       const min = Math.max(0, Number(settings.replyDelayMin) || 0);
@@ -245,7 +250,7 @@
   async function pump() {
     if (!ready || state.active || !state.queue.length) return;
     const item = state.queue.shift();
-    const job = { ...item, id: item.id || makeId(), phase: 'waiting', dueAt: Date.now(), plan: null, index: 0 };
+    const job = { ...item, id: item.id || makeId(), phase: item.kind === 'preplanned' ? 'planned' : 'waiting', dueAt: Date.now(), plan: item.plan || null, index: 0 };
     if (job.kind === 'user') {
       if (job.isChoice) {
         job.envelope = null; job.gift = null;
@@ -267,14 +272,14 @@
         }
         const noReplyChance = Math.max(0, Math.min(1, Number(settings.readNoReplyChance) || 0));
         if (settings.allowReadNoReply && Math.random() < noReplyChance) {
-          markRead();
-          state.active = null;
+          job.phase = 'planned';
+          job.plan = [{ id: makeId(), kind: 'action', action: 'read', dueAt: Date.now() + 1500 + Math.random() * 2500 }];
+          state.active = job;
           await save();
-          pump();
+          runActive();
           return;
         }
       }
-      markRead();
       const min = Math.max(0, Number(settings.replyDelayMin) || 0);
       const max = Math.max(min, Number(settings.replyDelayMax) || min);
       job.dueAt = Date.now() + min + Math.random() * (max - min);
@@ -283,6 +288,44 @@
     await save();
     runActive();
   }
+
+
+  let autonomyTimer = null;
+  async function runAutonomyCheck() {
+    if (!state.autonomyPending) {
+      const chance = Math.max(0, Math.min(100, Number(settings.wordCardAutonomousChance ?? 35))) / 100;
+      state.autonomyPending = { passed: settings.wordCardEnabled !== false && settings.wordCardAutonomousEnabled !== false && Math.random() < chance };
+      await save();
+    }
+    if (state.autonomyPending.passed && typeof window.createPartnerWordCardData === 'function') {
+      const data = window.createPartnerWordCardData();
+      if (data && Array.isArray(data.lines) && data.lines.length) {
+        const text = data.lines.map(line => line.join(' ')).join('\\n');
+        const wait = Math.max(1200, Math.min(8000, Number(settings.replyDelayMin) || 3000));
+        state.queue.push({ id: makeId(), kind: 'preplanned', plan: [{ id: makeId(), kind: 'message', dueAt: Date.now() + wait, message: { id: makeId(), sender: settings.partnerName || '对方', text, timestamp: new Date(), status: 'received', favorited: false, note: null, type: 'word_cards', wordCardLines: data.lines, wordCardMode: data.mode }, notify: text, sound: true }] });
+      }
+    }
+    state.autonomyPending = null;
+    const min = Math.max(1, Math.min(168, Number(settings.wordCardAutonomousIntervalMin) || 6));
+    const max = Math.max(min, Math.min(168, Number(settings.wordCardAutonomousIntervalMax) || 18));
+    state.autonomyDueAt = Date.now() + (min + Math.random() * (max - min)) * 3600000;
+    await save();
+    pump();
+    scheduleAutonomy();
+  }
+  function scheduleAutonomy() {
+    if (autonomyTimer) clearTimeout(autonomyTimer);
+    if (settings.wordCardEnabled === false || settings.wordCardAutonomousEnabled === false) return;
+    if (!state.autonomyDueAt) {
+      const min = Math.max(1, Math.min(168, Number(settings.wordCardAutonomousIntervalMin) || 6));
+      const max = Math.max(min, Math.min(168, Number(settings.wordCardAutonomousIntervalMax) || 18));
+      state.autonomyDueAt = Date.now() + (min + Math.random() * (max - min)) * 3600000;
+      save();
+    }
+    if (state.autonomyPending) { runAutonomyCheck(); return; }
+    autonomyTimer = setTimeout(runAutonomyCheck, Math.max(0, state.autonomyDueAt - Date.now()));
+  }
+  window.scheduleWordCardAutonomy = function() { scheduleAutonomy(); };
 
   window._schedulePartnerResponseForUserMessage = function (options = {}) {
     const decision = options.isChoice && window._pendingDecisionChoice
@@ -299,7 +342,7 @@
   window.resumeDurableChatTasks = async function () {
     try {
       const saved = await localforage.getItem(storageKey());
-      if (saved && saved.version === 1) state = { version: 1, active: saved.active || null, queue: Array.isArray(saved.queue) ? saved.queue : [] };
+      if (saved && saved.version === 1) state = { version: 1, active: saved.active || null, queue: Array.isArray(saved.queue) ? saved.queue : [], autonomyDueAt: saved.autonomyDueAt || null, autonomyPending: saved.autonomyPending || null, completedActions: Array.isArray(saved.completedActions) ? saved.completedActions : [] };
       ready = true;
       if (state.active) showTyping();
       await save();
