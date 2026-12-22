@@ -278,7 +278,7 @@ function renderReplyLibrary() {\n    if (currentMajorTab === 'atmosphere' && cur
         const topInput = document.getElementById('private-splash-top-list');
         const bottomInput = document.getElementById('private-splash-bottom-list');
         const feedback = document.getElementById('private-splash-copy-feedback');
-        const parseLines = value => value.split(/\\r?\n/).map(item => item.trim()).filter(Boolean);
+        const parseLines = value => value.split(/\r?\n/).map(item => item.trim()).filter(Boolean);
         document.getElementById('private-splash-copy-save').addEventListener('click', () => {
             const value = { topList: parseLines(topInput.value), bottomList: parseLines(bottomInput.value) };
             if (!value.topList.length || !value.bottomList.length) {
