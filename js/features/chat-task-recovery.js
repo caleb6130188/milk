@@ -57,11 +57,11 @@
       return;
     }
     const exists = (messages || []).some(m => String(m.id) === String(task.message.id));
-    if (!exists) addMessage({ ...task.message, timestamp: new Date(task.message.timestamp) });
-    if (task.notify && typeof window._sendPartnerNotification === 'function') {
-      window._sendPartnerNotification(settings.partnerName || '对方', task.notify);
+    if (!exists) {
+      addMessage({ ...task.message, timestamp: new Date(task.message.timestamp) });
+      if (task.notify && typeof window._sendPartnerNotification === 'function') window._sendPartnerNotification(settings.partnerName || '对方', task.notify);
+      if (task.sound !== false && typeof playSound === 'function') playSound('message');
     }
-    if (task.sound !== false && typeof playSound === 'function') playSound('message');
   };
   const finishActive = async () => {
     state.active = null;
@@ -301,7 +301,7 @@
     if (state.autonomyPending.passed && typeof window.createPartnerWordCardData === 'function') {
       const data = window.createPartnerWordCardData();
       if (data && Array.isArray(data.lines) && data.lines.length) {
-        const text = data.lines.map(line => line.join(' ')).join('\\n');
+        const text = data.lines.map(line => line.join(' ')).join('\n');
         const wait = Math.max(1200, Math.min(8000, Number(settings.replyDelayMin) || 3000));
         state.queue.push({ id: makeId(), kind: 'preplanned', plan: [{ id: makeId(), kind: 'message', dueAt: Date.now() + wait, message: { id: makeId(), sender: settings.partnerName || '对方', text, timestamp: new Date(), status: 'received', favorited: false, note: null, type: 'word_cards', wordCardLines: data.lines, wordCardMode: data.mode }, notify: text, sound: true }] });
       }
