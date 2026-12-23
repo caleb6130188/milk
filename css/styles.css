@@ -1077,11 +1077,18 @@
             z-index: 5;
         }
         .message-wrapper.actions-visible { z-index: 10; }
+        /* 操作栏朝聊天区域内侧展开，短消息也不会被推到屏幕外 */
         .message-wrapper.sent .message-meta-actions {
-            left: 0;
+            left: auto;
+            right: 0;
         }
         .message-wrapper.received .message-meta-actions {
-            right: 0;
+            left: 0;
+            right: auto;
+        }
+        .message-meta-actions {
+            max-width: calc(100vw - 24px);
+            box-sizing: border-box;
         }
 
         .meta-action-btn {
