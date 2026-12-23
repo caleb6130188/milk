@@ -1219,12 +1219,13 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
 
     let actionsHTML = '';
     if (!msg.recalled) {
-        const isEditableTextMessage = msg.sender === 'user' && !msg.image && (!msg.type || msg.type === 'text' || msg.type === 'normal');
+        const isPlainTextMessage = !msg.image && (!msg.type || msg.type === 'text' || msg.type === 'normal');
+        const canEditOrRetract = msg.sender === 'user' && isPlainTextMessage;
         if (settings.replyEnabled) actionsHTML += `<button type="button" class="meta-action-btn reply-btn" title="引用"><i class="fas fa-reply"></i></button>`;
         actionsHTML += `<button type="button" class="meta-action-btn copy-btn" title="复制"><i class="far fa-copy"></i></button>`;
         const starIcon = msg.favorited ? 'fas fa-star' : 'far fa-star';
         actionsHTML += `<button type="button" class="meta-action-btn favorite-action-btn ${msg.favorited ? 'favorited' : ''}" title="${msg.favorited ? '取消收藏' : '收藏'}"><i class="${starIcon}"></i></button>`;
-        if (isEditableTextMessage) actionsHTML += `<span class="message-more-wrap"><button type="button" class="meta-action-btn message-more-toggle" title="更多"><i class="fas fa-ellipsis-h"></i></button><span class="message-more-menu"><button type="button" class="message-more-item edit-message-btn"><i class="fas fa-pen"></i><span>编辑消息</span></button><button type="button" class="message-more-item retract-message-btn"><i class="fas fa-rotate-left"></i><span>撤回消息</span></button></span></span>`;
+        if (isPlainTextMessage) actionsHTML += `<span class="message-more-wrap"><button type="button" class="meta-action-btn message-more-toggle" title="更多"><i class="fas fa-ellipsis-h"></i></button><span class="message-more-menu"><button type="button" class="message-more-item edit-message-btn" ${canEditOrRetract ? '' : 'disabled title="仅可编辑自己发送的消息"'}><i class="fas fa-pen"></i><span>编辑消息</span></button><button type="button" class="message-more-item retract-message-btn" ${canEditOrRetract ? '' : 'disabled title="仅可撤回自己发送的消息"'}><i class="fas fa-rotate-left"></i><span>撤回消息</span></button></span></span>`;
         actionsHTML += `<button type="button" class="meta-action-btn delete-btn" title="删除"><i class="fas fa-trash-alt"></i></button>`;
     }
     const actionsDiv = document.createElement('div');
