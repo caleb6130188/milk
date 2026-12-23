@@ -1126,8 +1126,9 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         const quotedSourceMessage = messages.find(item => String(item.id) === String(msg.replyTo.id));
         const recoveredQuoteText = msg.replyTo.text || (quotedSourceMessage && typeof window._messageActionPlainText === 'function' ? window._messageActionPlainText(quotedSourceMessage) : (quotedSourceMessage && (quotedSourceMessage.text || quotedSourceMessage.content || quotedSourceMessage.message)) || '');
         const repliedText = recoveredQuoteText || (msg.replyTo.image ? '🖼 图片' : '[无文字内容]');
+        const safeRepliedText = String(repliedText).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         const repliedSender = msg.replyTo.sender === 'user' ? (settings.myName || '我') : (settings.partnerName || '对方');
-        messageHTML += `<div class="reply-indicator" data-reply-id="${msg.replyTo.id || ''}" style="cursor:pointer;" onclick="scrollToQuotedMessage(this)"><span class="reply-indicator-sender">${repliedSender}</span><span class="reply-indicator-text">${repliedText}</span></div>`;
+        messageHTML += `<div class="reply-indicator" data-reply-id="${msg.replyTo.id || ''}" style="cursor:pointer;" onclick="scrollToQuotedMessage(this)"><span class="reply-indicator-sender">${repliedSender}</span><span class="reply-indicator-text">${safeRepliedText}</span></div>`;
     }
 
     const isImageOnly = !msg.text && !!msg.image;
