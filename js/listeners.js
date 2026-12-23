@@ -40,6 +40,7 @@ function _escapeEditedMessageText(text) { return String(text).replace(/[&<>\"']/
 function initChatActionListeners() {
     DOMElements.chatContainer.addEventListener('click', (e) => {
         const wrapper = e.target.closest('.message-wrapper');
+        if (wrapper && wrapper.classList.contains('message-recalled')) return;
         if (isBatchFavoriteMode && wrapper && !e.target.closest('.message-meta-actions')) {
             const messageId = wrapper.dataset.msgId || wrapper.dataset.id;
             const index = selectedMessages.findIndex(id => String(id) === String(messageId));
