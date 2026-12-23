@@ -1123,7 +1123,9 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
 
     let messageHTML = '';
     if (msg.replyTo && !msg.recalled) {
-        const repliedText = msg.replyTo.text || (msg.replyTo.image ? '🖼 图片' : '[无文字内容]');
+        const quotedSourceMessage = messages.find(item => String(item.id) === String(msg.replyTo.id));
+        const recoveredQuoteText = msg.replyTo.text || (quotedSourceMessage && typeof window._messageActionPlainText === 'function' ? window._messageActionPlainText(quotedSourceMessage) : (quotedSourceMessage && (quotedSourceMessage.text || quotedSourceMessage.content || quotedSourceMessage.message)) || '');
+        const repliedText = recoveredQuoteText || (msg.replyTo.image ? '🖼 图片' : '[无文字内容]');
         const repliedSender = msg.replyTo.sender === 'user' ? (settings.myName || '我') : (settings.partnerName || '对方');
         messageHTML += `<div class="reply-indicator" data-reply-id="${msg.replyTo.id || ''}" style="cursor:pointer;" onclick="scrollToQuotedMessage(this)"><span class="reply-indicator-sender">${repliedSender}</span><span class="reply-indicator-text">${repliedText}</span></div>`;
     }
@@ -1219,7 +1221,9 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
 
     let actionsHTML = '';
     if (!msg.recalled) {
-        const isPlainTextMessage = !msg.image && (!msg.type || msg.type === 'text' || msg.type === 'normal');
+        const richMessageTypes = ['word_cards', 'choice_prompt', 'choice_result', 'red_envelope', 'gift', 'gift_notice'];
+        const messageTextValue = msg.text ?? msg.content ?? msg.message;
+        const isPlainTextMessage = !msg.image && !richMessageTypes.includes(msg.type) && typeof messageTextValue === 'string' && messageTextValue.trim().length > 0;
         const canEditOrRetract = msg.sender === 'user' && isPlainTextMessage;
         if (settings.replyEnabled) actionsHTML += `<button type="button" class="meta-action-btn reply-btn" title="引用"><i class="fas fa-reply"></i></button>`;
         actionsHTML += `<button type="button" class="meta-action-btn copy-btn" title="复制"><i class="far fa-copy"></i></button>`;
