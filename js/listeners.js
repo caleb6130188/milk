@@ -27,8 +27,8 @@ function initChatActionListeners() {
                 if (isBatchFavoriteMode) {
                     const wrapper = e.target.closest('.message-wrapper');
                     if (wrapper && !e.target.closest('.message-meta-actions')) {
-                        const messageId = Number(wrapper.dataset.id);
-                        const index = selectedMessages.indexOf(messageId);
+                        const messageId = wrapper.dataset.msgId || wrapper.dataset.id;
+                        const index = selectedMessages.findIndex(id => String(id) === String(messageId));
 
                         if (index > -1) {
                             selectedMessages.splice(index, 1);
@@ -49,8 +49,8 @@ function initChatActionListeners() {
                 const favoriteBtn = e.target.closest('.favorite-action-btn'); 
                 if (favoriteBtn) {
                     const wrapper = e.target.closest('.message-wrapper');
-                    const messageId = Number(wrapper.dataset.id);
-                    const message = messages.find(m => m.id === messageId);
+                    const messageId = wrapper.dataset.msgId || wrapper.dataset.id;
+                    const message = messages.find(m => String(m.id) === String(messageId));
                     
                     if (message) {
                         message.favorited = !message.favorited;
@@ -71,13 +71,13 @@ function initChatActionListeners() {
                 const wrapper = e.target.closest('.message-wrapper');
                 if (!wrapper) return; 
                 
-                const messageId = Number(wrapper.dataset.id);
-                const message = messages.find(m => m.id === messageId);
+                const messageId = wrapper.dataset.msgId || wrapper.dataset.id;
+                const message = messages.find(m => String(m.id) === String(messageId));
                 if (!message) return;
 
 if (target.classList.contains('delete-btn')) {
     if (confirm('确定要删除这条消息吗？')) {
-        const index = messages.findIndex(m => m.id === messageId);
+        const index = messages.findIndex(m => String(m.id) === String(messageId));
         if (index > -1) {
             const savedScrollTop = DOMElements.chatContainer.scrollTop;
             messages.splice(index, 1); 
