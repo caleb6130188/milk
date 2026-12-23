@@ -1076,6 +1076,7 @@
         .message-wrapper:focus-within {
             z-index: 5;
         }
+        .message-wrapper.actions-visible { z-index: 10; }
         .message-wrapper.sent .message-meta-actions {
             left: 0;
         }
