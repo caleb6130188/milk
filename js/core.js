@@ -1130,7 +1130,9 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
 
     const isImageOnly = !msg.text && !!msg.image;
     let content = '';
-    if (msg.type === 'word_cards' && Array.isArray(msg.wordCardLines)) {
+    if (msg.recalled) {
+        content = '<div class="message-recalled-placeholder">这条消息已撤回</div>';
+    } else if (msg.type === 'word_cards' && Array.isArray(msg.wordCardLines)) {
         content = typeof window.renderWordCardMessageHTML === 'function' ? window.renderWordCardMessageHTML(msg) : '';
     } else     if ((msg.type === 'choice_prompt' || msg.type === 'choice_result') && msg.choiceData) {
         const data = msg.choiceData;
@@ -1199,6 +1201,7 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     }
     if (msg.image) content += `<img src="${msg.image}" class="message-image${isImageOnly ? ' message-image-only' : ''}" alt="图片" style="max-width:${isImageOnly ? '100px' : '100px'}; border-radius: 12px;${!isImageOnly ? ' margin-top: 6px;' : ''} cursor: pointer;" onclick="viewImage('${msg.image}')">`;
     messageHTML += content;
+    if (msg.edited && !msg.recalled) messageHTML += '<span class="message-edited-label">已编辑</span>';
 
     const messageDiv = document.createElement('div');
     if (msg.type === 'red_envelope') {
@@ -1215,10 +1218,15 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     messageDiv.innerHTML = messageHTML;
 
     let actionsHTML = '';
-    if (settings.replyEnabled) actionsHTML += `<button class="meta-action-btn reply-btn" title="回复"><i class="fas fa-reply"></i></button>`;
-    const starIcon = msg.favorited ? 'fas fa-star' : 'far fa-star';
-    actionsHTML += `<button class="meta-action-btn favorite-action-btn ${msg.favorited ? 'favorited' : ''}" title="${msg.favorited ? '取消收藏' : '收藏'}"><i class="${starIcon}"></i></button>`;
-    actionsHTML += `<button class="meta-action-btn delete-btn" title="删除"><i class="fas fa-trash-alt"></i></button>`;
+    if (!msg.recalled) {
+        const isEditableTextMessage = msg.sender === 'user' && !msg.image && (!msg.type || msg.type === 'text');
+        if (settings.replyEnabled) actionsHTML += `<button type="button" class="meta-action-btn reply-btn" title="引用"><i class="fas fa-reply"></i></button>`;
+        actionsHTML += `<button type="button" class="meta-action-btn copy-btn" title="复制"><i class="far fa-copy"></i></button>`;
+        const starIcon = msg.favorited ? 'fas fa-star' : 'far fa-star';
+        actionsHTML += `<button type="button" class="meta-action-btn favorite-action-btn ${msg.favorited ? 'favorited' : ''}" title="${msg.favorited ? '取消收藏' : '收藏'}"><i class="${starIcon}"></i></button>`;
+        if (isEditableTextMessage) actionsHTML += `<span class="message-more-wrap"><button type="button" class="meta-action-btn message-more-toggle" title="更多"><i class="fas fa-ellipsis-h"></i></button><span class="message-more-menu"><button type="button" class="message-more-item edit-message-btn"><i class="fas fa-pen"></i><span>编辑消息</span></button><button type="button" class="message-more-item retract-message-btn"><i class="fas fa-rotate-left"></i><span>撤回消息</span></button></span></span>`;
+        actionsHTML += `<button type="button" class="meta-action-btn delete-btn" title="删除"><i class="fas fa-trash-alt"></i></button>`;
+    }
     const actionsDiv = document.createElement('div');
     actionsDiv.className = 'message-meta-actions';
     actionsDiv.innerHTML = actionsHTML;
@@ -1260,13 +1268,6 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         if (!showTimestamp && !metaHTML.includes('timestamp')) {
             metaDiv.style.height = 'auto';
             metaDiv.style.marginTop = '2px';
-            if (settings.inChatAvatarPosition !== 'top') {
-                avatarDiv.style.marginBottom = '18px';
-            }
-        } else {
-            if (settings.inChatAvatarPosition !== 'top') {
-                avatarDiv.style.marginBottom = '26px';
-            }
         }
         metaDiv.innerHTML = metaHTML;
         contentWrapper.append(actionsDiv, messageDiv, metaDiv);
