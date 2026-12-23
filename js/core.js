@@ -1223,8 +1223,14 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     let actionsHTML = '';
     if (!msg.recalled) {
         const richMessageTypes = ['word_cards', 'choice_prompt', 'choice_result', 'red_envelope', 'gift', 'gift_notice'];
+        // Judge from the rendered message body, not only the storage field:
+        // some longer/structured text messages are rendered from alternate content shapes.
+        const textProbe = messageDiv.cloneNode(true);
+        textProbe.querySelectorAll('.reply-indicator, .message-edited-label, img').forEach(el => el.remove());
+        const renderedBodyText = (textProbe.innerText || textProbe.textContent || '').replace(/\u00a0/g, ' ').trim();
         const messageTextValue = msg.text ?? msg.content ?? msg.message;
-        const isPlainTextMessage = !msg.image && !richMessageTypes.includes(msg.type) && typeof messageTextValue === 'string' && messageTextValue.trim().length > 0;
+        const hasStoredText = typeof messageTextValue === 'string' && messageTextValue.trim().length > 0;
+        const isPlainTextMessage = !msg.image && !isImageOnly && !richMessageTypes.includes(msg.type) && (renderedBodyText.length > 0 || hasStoredText);
         const canEditOrRetract = msg.sender === 'user' && isPlainTextMessage;
         if (settings.replyEnabled) actionsHTML += `<button type="button" class="meta-action-btn reply-btn" title="引用"><i class="fas fa-reply"></i></button>`;
         actionsHTML += `<button type="button" class="meta-action-btn copy-btn" title="复制"><i class="far fa-copy"></i></button>`;
