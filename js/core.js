@@ -1059,7 +1059,7 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     }
 
     const wrapper = document.createElement('div');
-    wrapper.className = `message-wrapper ${msg.sender === 'user' ? 'sent' : 'received'}`;
+    wrapper.className = `message-wrapper ${msg.sender === 'user' ? 'sent' : 'received'}${msg.recalled ? ' message-recalled' : ''}`;
     wrapper.dataset.id = msg.id;
     wrapper.dataset.msgId = msg.id;
 
