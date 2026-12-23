@@ -21,14 +21,27 @@ function setupEventListeners() {
     }
 }
 
-function _messageActionPlainText(message) {
+function _messageActionPlainText(message, wrapper = null) {
     if (!message) return '';
     if (message.type === 'word_cards' && Array.isArray(message.wordCardLines)) return message.wordCardLines.map(line => typeof line === 'string' ? line : (line && (line.text || line.word)) || '').join(' ');
     if ((message.type === 'choice_prompt' || message.type === 'choice_result') && message.choiceData) return [message.choiceData.question, ...(message.choiceData.options || []), ...(message.choiceData.selected || [])].filter(Boolean).join('\n');
     if (message.type === 'red_envelope') return [message.greeting, Number(message.amount) ? '¥' + Number(message.amount).toFixed(2) : ''].filter(Boolean).join('\n');
     if (message.type === 'gift' || message.type === 'gift_notice') return [message.noticeText, message.giftSnapshot && message.giftSnapshot.name, message.greeting].filter(Boolean).join('\n');
-    const holder = document.createElement('div'); holder.innerHTML = String(message.text || '');
-    return (holder.textContent || holder.innerText || '').trim() || (message.image ? '图片' : '');
+    const candidates = [message.text, message.caption, message.content, message.message];
+    for (const candidate of candidates) {
+        if (typeof candidate !== 'string' || !candidate.trim()) continue;
+        const holder = document.createElement('div'); holder.innerHTML = candidate;
+        const value = (holder.textContent || holder.innerText || '').replace(/\u00a0/g, ' ').trim();
+        if (value) return value;
+    }
+    // Fall back to the actual rendered bubble text so legacy messages with a different
+    // stored text field still quote what the user can see on screen.
+    if (wrapper) {
+        const bubble = wrapper.querySelector('.message');
+        const value = bubble ? (bubble.innerText || bubble.textContent || '').trim() : '';
+        if (value) return value;
+    }
+    return '';
 }
 function _copyMessageText(text) {
     if (!text) { showNotification('这条消息没有可复制的文字', 'info'); return; }
@@ -77,7 +90,7 @@ function initChatActionListeners() {
                 if (confirm('确定要删除这条消息吗？')) { const index = messages.findIndex(m => String(m.id) === String(messageId)); if (index > -1) { const savedScrollTop = DOMElements.chatContainer.scrollTop; messages.splice(index, 1); throttledSaveData(); renderMessages(true); requestAnimationFrame(() => { DOMElements.chatContainer.scrollTop = savedScrollTop; }); showNotification('消息已删除', 'success'); } }
                 return;
             }
-            if (action.classList.contains('reply-btn')) { currentReplyTo = { id: message.id, sender: message.sender, text: _messageActionPlainText(message) }; updateReplyPreview(); DOMElements.messageInput.focus(); const targetMessageElement = DOMElements.chatContainer.querySelector(`[data-msg-id="${message.id}"]`); if (targetMessageElement) targetMessageElement.scrollIntoView({ behavior: 'smooth', block: 'center' }); wrapper.classList.remove('actions-visible'); return; }
+            if (action.classList.contains('reply-btn')) { const quoteText = _messageActionPlainText(message, wrapper); currentReplyTo = { id: message.id, sender: message.sender, text: quoteText, image: !quoteText && !!message.image }; updateReplyPreview(); DOMElements.messageInput.focus(); const targetMessageElement = DOMElements.chatContainer.querySelector(`[data-msg-id="${message.id}"]`); if (targetMessageElement) targetMessageElement.scrollIntoView({ behavior: 'smooth', block: 'center' }); wrapper.classList.remove('actions-visible'); return; }
             return;
         }
         if (wrapper) {
