@@ -34,7 +34,7 @@ function _messageActionPlainText(message, wrapper = null) {
         let value = (holder.innerText || holder.textContent || '').replace(/\u00a0/g, ' ').trim();
         if (!value) {
             // Preserve literal kaomoji/symbol-only text even when HTML parsing yields no text.
-            const rawText = candidate.replace(/<br\\s*\\/?\\s*>/gi, '\\n').replace(/<[^>]*>/g, '');
+            const rawText = candidate.replace(/<br\s*\/?\s*>/gi, '\n').replace(/<[^>]*>/g, '');
             const decoder = document.createElement('textarea');
             decoder.innerHTML = rawText;
             value = (decoder.value || rawText).replace(/\u00a0/g, ' ').trim();
