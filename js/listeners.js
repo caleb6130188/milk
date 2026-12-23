@@ -30,18 +30,20 @@ function _messageActionPlainText(message, wrapper = null) {
     const candidates = [message.text, message.caption, message.content, message.message];
     for (const candidate of candidates) {
         if (typeof candidate !== 'string' || !candidate.trim()) continue;
-        const holder = document.createElement('div'); holder.innerHTML = candidate;
-        let value = (holder.innerText || holder.textContent || '').replace(/\u00a0/g, ' ').trim();
-        if (!value) {
-            // Preserve literal kaomoji/symbol-only text even when HTML parsing yields no text.
-            const rawText = candidate.replace(/<br\s*\/?\s*>/gi, '\n').replace(/<[^>]*>/g, '');
+        // Plain message strings are source text, not HTML. Keep symbol-only kaomoji intact
+        // (for example <3, <(￣︶￣)>, and (╥﹏╥)) instead of stripping them as tags.
+        const rawText = candidate.replace(/<br\s*\/?\s*>/gi, '\n');
+        if (!/<\/?[a-z][^>]*>/i.test(rawText)) {
             const decoder = document.createElement('textarea');
             decoder.innerHTML = rawText;
-            value = (decoder.value || rawText).replace(/\u00a0/g, ' ').trim();
+            const literalValue = (decoder.value || rawText).replace(/\u00a0/g, ' ').trim();
+            if (literalValue) return literalValue;
         }
+        const holder = document.createElement('div');
+        holder.innerHTML = candidate;
+        const value = (holder.innerText || holder.textContent || '').replace(/\u00a0/g, ' ').trim();
         if (value) return value;
     }
-    // Fall back to the actual rendered bubble, including accessible image labels.
     if (wrapper) {
         const bubble = wrapper.querySelector('.message');
         if (bubble) {
@@ -53,6 +55,7 @@ function _messageActionPlainText(message, wrapper = null) {
     }
     return '';
 }
+window._messageActionPlainText = _messageActionPlainText;
 function _copyMessageText(text) {
     if (!text) { showNotification('这条消息没有可复制的文字', 'info'); return; }
     const fallback = () => { const area = document.createElement('textarea'); area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} area.remove(); showNotification(ok ? '已复制' : '复制失败，请长按文字复制', ok ? 'success' : 'error'); };
