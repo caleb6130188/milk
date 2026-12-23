@@ -21,92 +21,73 @@ function setupEventListeners() {
     }
 }
 
-function initChatActionListeners() {
-            DOMElements.chatContainer.addEventListener('click', (e) => {
-
-                if (isBatchFavoriteMode) {
-                    const wrapper = e.target.closest('.message-wrapper');
-                    if (wrapper && !e.target.closest('.message-meta-actions')) {
-                        const messageId = wrapper.dataset.msgId || wrapper.dataset.id;
-                        const index = selectedMessages.findIndex(id => String(id) === String(messageId));
-
-                        if (index > -1) {
-                            selectedMessages.splice(index, 1);
-                            wrapper.classList.remove('selected');
-                        } else {
-                            selectedMessages.push(messageId);
-                            wrapper.classList.add('selected');
-                        }
-
-                        const confirmBtn = document.getElementById('confirm-batch-favorite');
-                        if (confirmBtn) {
-                            confirmBtn.textContent = `确认收藏 (${selectedMessages.length})`;
-                        }
-                        return;
-                    }
-                }
-
-                const favoriteBtn = e.target.closest('.favorite-action-btn'); 
-                if (favoriteBtn) {
-                    const wrapper = e.target.closest('.message-wrapper');
-                    const messageId = wrapper.dataset.msgId || wrapper.dataset.id;
-                    const message = messages.find(m => String(m.id) === String(messageId));
-                    
-                    if (message) {
-                        message.favorited = !message.favorited;
-                        
-                        showNotification(message.favorited ? '已收藏': '已取消收藏', 'success', 1500);
-                        playSound('favorite');
-                        
-                        throttledSaveData();
-                        
-                        renderMessages(true);
-                    }
-                    return;
-                }
-
-                const target = e.target.closest('.meta-action-btn');
-                if (!target) return;
-                
-                const wrapper = e.target.closest('.message-wrapper');
-                if (!wrapper) return; 
-                
-                const messageId = wrapper.dataset.msgId || wrapper.dataset.id;
-                const message = messages.find(m => String(m.id) === String(messageId));
-                if (!message) return;
-
-if (target.classList.contains('delete-btn')) {
-    if (confirm('确定要删除这条消息吗？')) {
-        const index = messages.findIndex(m => String(m.id) === String(messageId));
-        if (index > -1) {
-            const savedScrollTop = DOMElements.chatContainer.scrollTop;
-            messages.splice(index, 1); 
-            throttledSaveData(); 
-            renderMessages(true);
-            requestAnimationFrame(() => {
-                DOMElements.chatContainer.scrollTop = savedScrollTop;
-            });
-            showNotification('消息已删除', 'success');
-        }
-    }
-    return;
+function _messageActionPlainText(message) {
+    if (!message) return '';
+    if (message.type === 'word_cards' && Array.isArray(message.wordCardLines)) return message.wordCardLines.map(line => typeof line === 'string' ? line : (line && (line.text || line.word)) || '').join(' ');
+    if ((message.type === 'choice_prompt' || message.type === 'choice_result') && message.choiceData) return [message.choiceData.question, ...(message.choiceData.options || []), ...(message.choiceData.selected || [])].filter(Boolean).join('\n');
+    if (message.type === 'red_envelope') return [message.greeting, Number(message.amount) ? '¥' + Number(message.amount).toFixed(2) : ''].filter(Boolean).join('\n');
+    if (message.type === 'gift' || message.type === 'gift_notice') return [message.noticeText, message.giftSnapshot && message.giftSnapshot.name, message.greeting].filter(Boolean).join('\n');
+    const holder = document.createElement('div'); holder.innerHTML = String(message.text || '');
+    return (holder.textContent || holder.innerText || '').trim() || (message.image ? '图片' : '');
 }
-                if (target.classList.contains('reply-btn')) {
-                    currentReplyTo = {
-                        id: message.id,
-                        sender: message.sender,
-                        text: message.text
-                    };
-                    updateReplyPreview();
-                    DOMElements.messageInput.focus();
-                    const targetMessageElement = DOMElements.chatContainer.querySelector(`[data-id="${message.id}"]`);
-                    if (targetMessageElement) targetMessageElement.scrollIntoView({
-                        behavior: 'smooth', block: 'center'
-                    });
-                    return;
-                } 
-                throttledSaveData();
-            });
+function _copyMessageText(text) {
+    if (!text) { showNotification('这条消息没有可复制的文字', 'info'); return; }
+    const fallback = () => { const area = document.createElement('textarea'); area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} area.remove(); showNotification(ok ? '已复制' : '复制失败，请长按文字复制', ok ? 'success' : 'error'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => showNotification('已复制', 'success')).catch(fallback); else fallback();
+}
+function _escapeEditedMessageText(text) { return String(text).replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch])); }
+
+function initChatActionListeners() {
+    DOMElements.chatContainer.addEventListener('click', (e) => {
+        const wrapper = e.target.closest('.message-wrapper');
+        if (isBatchFavoriteMode && wrapper && !e.target.closest('.message-meta-actions')) {
+            const messageId = wrapper.dataset.msgId || wrapper.dataset.id;
+            const index = selectedMessages.findIndex(id => String(id) === String(messageId));
+            if (index > -1) { selectedMessages.splice(index, 1); wrapper.classList.remove('selected'); }
+            else { selectedMessages.push(messageId); wrapper.classList.add('selected'); }
+            const confirmBtn = document.getElementById('confirm-batch-favorite');
+            if (confirmBtn) confirmBtn.textContent = `确认收藏 (${selectedMessages.length})`;
+            return;
+        }
+        const action = e.target.closest('.meta-action-btn, .message-more-item');
+        if (action && wrapper) {
+            const messageId = wrapper.dataset.msgId || wrapper.dataset.id;
+            const message = messages.find(m => String(m.id) === String(messageId));
+            if (!message) return;
+            if (action.classList.contains('message-more-toggle')) { action.closest('.message-more-wrap').classList.toggle('menu-open'); return; }
+            if (action.classList.contains('favorite-action-btn')) { message.favorited = !message.favorited; showNotification(message.favorited ? '已收藏' : '已取消收藏', 'success', 1500); playSound('favorite'); throttledSaveData(); renderMessages(true); return; }
+            if (action.classList.contains('copy-btn')) { _copyMessageText(_messageActionPlainText(message)); wrapper.classList.remove('actions-visible'); return; }
+            if (action.classList.contains('edit-message-btn')) {
+                if (message.sender !== 'user' || message.image || (message.type && message.type !== 'text') || message.recalled) return;
+                const nextText = window.prompt('编辑消息内容：', _messageActionPlainText(message));
+                if (nextText === null) return;
+                if (!nextText.trim()) { showNotification('消息内容不能为空', 'warning'); return; }
+                message.text = _escapeEditedMessageText(nextText.trim()); message.edited = true; message.editedAt = Date.now();
+                throttledSaveData(); renderMessages(true); return;
+            }
+            if (action.classList.contains('retract-message-btn')) {
+                if (message.sender !== 'user' || message.image || (message.type && message.type !== 'text') || message.recalled) return;
+                if (!window.confirm('确定要撤回这条消息吗？')) return;
+                if (!window.confirm('撤回后，原消息内容将不再显示。确定继续撤回吗？')) return;
+                message.recalled = true; message.recalledAt = Date.now(); message.text = ''; message.image = null;
+                throttledSaveData(); renderMessages(true); return;
+            }
+            if (action.classList.contains('delete-btn')) {
+                if (confirm('确定要删除这条消息吗？')) { const index = messages.findIndex(m => String(m.id) === String(messageId)); if (index > -1) { const savedScrollTop = DOMElements.chatContainer.scrollTop; messages.splice(index, 1); throttledSaveData(); renderMessages(true); requestAnimationFrame(() => { DOMElements.chatContainer.scrollTop = savedScrollTop; }); showNotification('消息已删除', 'success'); } }
+                return;
+            }
+            if (action.classList.contains('reply-btn')) { currentReplyTo = { id: message.id, sender: message.sender, text: _messageActionPlainText(message) }; updateReplyPreview(); DOMElements.messageInput.focus(); const targetMessageElement = DOMElements.chatContainer.querySelector(`[data-msg-id="${message.id}"]`); if (targetMessageElement) targetMessageElement.scrollIntoView({ behavior: 'smooth', block: 'center' }); wrapper.classList.remove('actions-visible'); return; }
+            return;
+        }
+        if (wrapper) {
+            if (e.target.closest('a, button, input, textarea, select, [role="button"]')) return;
+            const wasVisible = wrapper.classList.contains('actions-visible');
+            DOMElements.chatContainer.querySelectorAll('.message-wrapper.actions-visible').forEach(el => { el.classList.remove('actions-visible'); el.querySelectorAll('.message-more-wrap.menu-open').forEach(menu => menu.classList.remove('menu-open')); });
+            if (!wasVisible) wrapper.classList.add('actions-visible');
+        } else {
+            DOMElements.chatContainer.querySelectorAll('.message-wrapper.actions-visible').forEach(el => { el.classList.remove('actions-visible'); el.querySelectorAll('.message-more-wrap.menu-open').forEach(menu => menu.classList.remove('menu-open')); });
+        }
+    });
 
             DOMElements.batchPreview.addEventListener('click', (e) => {
                 const removeBtn = e.target.closest('.batch-preview-remove');
