@@ -31,15 +31,25 @@ function _messageActionPlainText(message, wrapper = null) {
     for (const candidate of candidates) {
         if (typeof candidate !== 'string' || !candidate.trim()) continue;
         const holder = document.createElement('div'); holder.innerHTML = candidate;
-        const value = (holder.textContent || holder.innerText || '').replace(/\u00a0/g, ' ').trim();
+        let value = (holder.innerText || holder.textContent || '').replace(/\u00a0/g, ' ').trim();
+        if (!value) {
+            // Preserve literal kaomoji/symbol-only text even when HTML parsing yields no text.
+            const rawText = candidate.replace(/<br\\s*\\/?\\s*>/gi, '\\n').replace(/<[^>]*>/g, '');
+            const decoder = document.createElement('textarea');
+            decoder.innerHTML = rawText;
+            value = (decoder.value || rawText).replace(/\u00a0/g, ' ').trim();
+        }
         if (value) return value;
     }
-    // Fall back to the actual rendered bubble text so legacy messages with a different
-    // stored text field still quote what the user can see on screen.
+    // Fall back to the actual rendered bubble, including accessible image labels.
     if (wrapper) {
         const bubble = wrapper.querySelector('.message');
-        const value = bubble ? (bubble.innerText || bubble.textContent || '').trim() : '';
-        if (value) return value;
+        if (bubble) {
+            const imageLabels = Array.from(bubble.querySelectorAll('img[alt], img[title]'))
+                .map(img => img.getAttribute('alt') || img.getAttribute('title') || '').filter(Boolean);
+            const value = [bubble.innerText || bubble.textContent || '', ...imageLabels].join(' ').replace(/\u00a0/g, ' ').trim();
+            if (value) return value;
+        }
     }
     return '';
 }
@@ -70,9 +80,9 @@ function initChatActionListeners() {
             if (!message) return;
             if (action.classList.contains('message-more-toggle')) { action.closest('.message-more-wrap').classList.toggle('menu-open'); return; }
             if (action.classList.contains('favorite-action-btn')) { message.favorited = !message.favorited; showNotification(message.favorited ? '已收藏' : '已取消收藏', 'success', 1500); playSound('favorite'); throttledSaveData(); renderMessages(true); return; }
-            if (action.classList.contains('copy-btn')) { _copyMessageText(_messageActionPlainText(message)); wrapper.classList.remove('actions-visible'); return; }
+            if (action.classList.contains('copy-btn')) { _copyMessageText(_messageActionPlainText(message, wrapper)); wrapper.classList.remove('actions-visible'); return; }
             if (action.classList.contains('edit-message-btn')) {
-                if (message.sender !== 'user' || message.image || (message.type && message.type !== 'text') || message.recalled) return;
+                if (message.sender !== 'user' || message.image || (message.type && message.type !== 'text' && message.type !== 'normal') || message.recalled) return;
                 const nextText = window.prompt('编辑消息内容：', _messageActionPlainText(message));
                 if (nextText === null) return;
                 if (!nextText.trim()) { showNotification('消息内容不能为空', 'warning'); return; }
