@@ -1223,14 +1223,12 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     let actionsHTML = '';
     if (!msg.recalled) {
         const richMessageTypes = ['word_cards', 'choice_prompt', 'choice_result', 'red_envelope', 'gift', 'gift_notice'];
-        // Judge from the rendered message body, not only the storage field:
-        // some longer/structured text messages are rendered from alternate content shapes.
-        const textProbe = messageDiv.cloneNode(true);
-        textProbe.querySelectorAll('.reply-indicator, .message-edited-label, img').forEach(el => el.remove());
-        const renderedBodyText = (textProbe.innerText || textProbe.textContent || '').replace(/\u00a0/g, ' ').trim();
-        const messageTextValue = msg.text ?? msg.content ?? msg.message;
-        const hasStoredText = typeof messageTextValue === 'string' && messageTextValue.trim().length > 0;
-        const isPlainTextMessage = !msg.image && !isImageOnly && !richMessageTypes.includes(msg.type) && (renderedBodyText.length > 0 || hasStoredText);
+        // This branch is reached only after system/call events have returned.
+        // The remaining non-rich message types use the ordinary text renderer.
+        // Do not infer eligibility from text length or detached-DOM text extraction:
+        // long/multiline messages may have alternate storage shapes while still being
+        // rendered as ordinary text messages.
+        const isPlainTextMessage = !msg.image && !isImageOnly && !richMessageTypes.includes(msg.type);
         const canEditOrRetract = msg.sender === 'user' && isPlainTextMessage;
         if (settings.replyEnabled) actionsHTML += `<button type="button" class="meta-action-btn reply-btn" title="引用"><i class="fas fa-reply"></i></button>`;
         actionsHTML += `<button type="button" class="meta-action-btn copy-btn" title="复制"><i class="far fa-copy"></i></button>`;
