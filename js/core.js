@@ -1547,35 +1547,93 @@ const addMessage = (message) => {
         window._schedulePartnerResponseForUserMessage = function(options = {}) {
             const isChoice = options.isChoice === true;
             if (window._pendingReplyTimer) clearTimeout(window._pendingReplyTimer);
+            if (window._pendingReplyReconsiderTimer) clearTimeout(window._pendingReplyReconsiderTimer);
             window._pendingReplyTimer = null;
+            window._pendingReplyReconsiderTimer = null;
             const clearPendingSpecials = () => { window._pendingPartnerRedEnvelope = null; window._pendingPartnerGift = null; };
             if (isChoice) clearPendingSpecials();
             if (!isChoice) {
                 if (typeof window.maybeSendRandomRedEnvelope === 'function') window.maybeSendRandomRedEnvelope();
                 if (typeof window.maybeSendRandomGift === 'function') window.maybeSendRandomGift();
-                const unreadChance = Math.max(0, Math.min(0.5, Number(settings.partnerUnreadChance ?? 0.1)));
-                if (Math.random() < unreadChance) { clearPendingSpecials(); return; }
-                const noReplyChance = Math.max(0, Math.min(1, Number(settings.readNoReplyChance) || 0));
-                if (settings.allowReadNoReply && Math.random() < noReplyChance) {
-                    const readDelay = 1500 + Math.random() * 2500;
-                    setTimeout(() => { let changed = false; messages.forEach(msg => { if (msg.sender === 'user' && msg.status !== 'read') { msg.status = 'read'; changed = true; } }); if (changed) { renderMessages(true); throttledSaveData(); } }, readDelay);
-                    clearPendingSpecials(); return;
-                }
             }
+
+            // 第一阶段：是否在场。未在场时保持未读，结束本次回复流程。
+            if (Math.random() >= 0.5) {
+                clearPendingSpecials();
+                return;
+            }
+
+            // 第二阶段：是否已读。每个阶段均独立进行 50% 判断。
+            if (Math.random() >= 0.5) {
+                clearPendingSpecials();
+                return;
+            }
+
+            const markUserMessagesRead = () => {
+                let changed = false;
+                messages.forEach(msg => {
+                    if (msg.sender === 'user' && msg.status !== 'read') {
+                        msg.status = 'read';
+                        changed = true;
+                    }
+                });
+                if (changed) {
+                    renderMessages(true);
+                    throttledSaveData();
+                }
+            };
             const delayRange = Math.max(0, Number(settings.replyDelayMax) - Number(settings.replyDelayMin));
-            const randomDelay = Math.max(0, Number(settings.replyDelayMin) || 0) + Math.random() * delayRange;
-            const readDelay = 1500 + Math.random() * 2500;
-            setTimeout(() => { let changed = false; messages.forEach(msg => { if (msg.sender === 'user' && msg.status !== 'read') { msg.status = 'read'; changed = true; } }); if (changed) { renderMessages(true); throttledSaveData(); } }, readDelay);
-            if (settings.typingIndicatorEnabled) {
+            const randomReplyDelay = () => Math.max(0, Number(settings.replyDelayMin) || 0) + Math.random() * delayRange;
+            const showChoosingIndicator = () => {
+                if (!settings.typingIndicatorEnabled) return;
                 const tiWrapper = document.getElementById('typing-indicator-wrapper');
                 const tiLabel = document.getElementById('typing-indicator-label');
                 const tiAvatar = document.getElementById('typing-indicator-avatar');
                 if (tiLabel) tiLabel.textContent = (settings.partnerName || '对方') + ' 正在挑选字卡';
                 if (tiWrapper) { positionTypingIndicator(); tiWrapper.style.display = 'block'; }
-                if (tiAvatar) { const partnerImg = DOMElements.partner.avatar.querySelector('img'); tiAvatar.innerHTML = partnerImg ? '<img src="' + partnerImg.src + '">' : '<i class="fas fa-user"></i>'; }
+                if (tiAvatar) {
+                    const partnerImg = DOMElements.partner.avatar.querySelector('img');
+                    tiAvatar.innerHTML = partnerImg ? '<img src="' + partnerImg.src + '">' : '<i class="fas fa-user"></i>';
+                }
                 if (DOMElements.chatContainer) DOMElements.chatContainer.scrollTop = DOMElements.chatContainer.scrollHeight;
+            };
+            const beginReply = () => {
+                window._pendingReplyReconsiderTimer = null;
+                showChoosingIndicator();
+                window._pendingReplyTimer = setTimeout(() => {
+                    window._pendingReplyTimer = null;
+                    simulateReply();
+                }, randomReplyDelay());
+            };
+
+            // 已读结果在此刻生效；第三阶段：是否愿意回复。
+            markUserMessagesRead();
+            if (Math.random() < 0.5) {
+                beginReply();
+                return;
             }
-            window._pendingReplyTimer = setTimeout(() => { window._pendingReplyTimer = null; simulateReply(); }, randomDelay);
+
+            // 不愿回复时开启 63 秒窗口，在窗口内随机时刻反复独立判断。
+            clearPendingSpecials();
+            const reconsiderDeadline = Date.now() + 63000;
+            const reconsider = () => {
+                const remaining = reconsiderDeadline - Date.now();
+                if (remaining <= 0) {
+                    window._pendingReplyReconsiderTimer = null;
+                    return;
+                }
+                const nextCheck = Math.min(1000 + Math.random() * 4000, remaining);
+                window._pendingReplyReconsiderTimer = setTimeout(() => {
+                    window._pendingReplyReconsiderTimer = null;
+                    if (Date.now() >= reconsiderDeadline) return;
+                    if (Math.random() < 0.5) {
+                        beginReply();
+                    } else {
+                        reconsider();
+                    }
+                }, nextCheck);
+            };
+            reconsider();
         };
         function sendMessage(textOverride = null, type = 'normal') {
             const text = textOverride || DOMElements.messageInput.value.trim();
