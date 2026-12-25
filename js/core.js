@@ -1364,6 +1364,12 @@ const addMessage = (message) => {
 
     const prevMsg = messages.length > 0 ? messages[messages.length - 1] : null;
     messages.push(message);
+    const insertedOutOfOrder = !!(prevMsg &&
+        new Date(message.timestamp).getTime() < new Date(prevMsg.timestamp).getTime());
+    if (insertedOutOfOrder) {
+        // 异步生成的补充消息可能比后续消息更早产生，统一按消息时间排列。
+        messages.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+    }
     
     if (wasEmpty) {
         DOMElements.emptyState.style.display = 'none';
@@ -1372,7 +1378,7 @@ const addMessage = (message) => {
     // --- Update previous message if needed ---
     const existingWrappers = container.querySelectorAll('.message-wrapper');
     const lastWrapper = existingWrappers.length > 0 ? existingWrappers[existingWrappers.length - 1] : null;
-    if (lastWrapper && prevMsg) {
+    if (!insertedOutOfOrder && lastWrapper && prevMsg) {
         const currentTs = new Date(message.timestamp).getTime();
         const prevTs = new Date(prevMsg.timestamp).getTime();
 
@@ -1385,6 +1391,12 @@ const addMessage = (message) => {
     }
     
     // --- Append new message ---
+    if (insertedOutOfOrder) {
+        // 重新渲染相邻消息的时间、头像与分组元信息，避免旧位置残留。
+        renderMessages(true);
+        throttledSaveData();
+        return;
+    }
     let lastSenderRef = { current: null };
     if (prevMsg) {
         const prevGroupMember = (prevMsg.sender !== 'user' && typeof getGroupMemberForMessage === 'function') ? getGroupMemberForMessage(prevMsg.id) : null;
@@ -1546,14 +1558,14 @@ const addMessage = (message) => {
                 const noReplyChance = Math.max(0, Math.min(1, Number(settings.readNoReplyChance) || 0));
                 if (settings.allowReadNoReply && Math.random() < noReplyChance) {
                     const readDelay = 1500 + Math.random() * 2500;
-                    setTimeout(() => { let changed = false; messages.forEach(msg => { if (msg.sender === 'user' && msg.status !== 'read') { msg.status = 'read'; changed = true; } }); if (changed) { _updateReadReceiptsDOM(); throttledSaveData(); } }, readDelay);
+                    setTimeout(() => { let changed = false; messages.forEach(msg => { if (msg.sender === 'user' && msg.status !== 'read') { msg.status = 'read'; changed = true; } }); if (changed) { renderMessages(true); throttledSaveData(); } }, readDelay);
                     clearPendingSpecials(); return;
                 }
             }
             const delayRange = Math.max(0, Number(settings.replyDelayMax) - Number(settings.replyDelayMin));
             const randomDelay = Math.max(0, Number(settings.replyDelayMin) || 0) + Math.random() * delayRange;
             const readDelay = 1500 + Math.random() * 2500;
-            setTimeout(() => { let changed = false; messages.forEach(msg => { if (msg.sender === 'user' && msg.status !== 'read') { msg.status = 'read'; changed = true; } }); if (changed) { _updateReadReceiptsDOM(); throttledSaveData(); } }, readDelay);
+            setTimeout(() => { let changed = false; messages.forEach(msg => { if (msg.sender === 'user' && msg.status !== 'read') { msg.status = 'read'; changed = true; } }); if (changed) { renderMessages(true); throttledSaveData(); } }, readDelay);
             if (settings.typingIndicatorEnabled) {
                 const tiWrapper = document.getElementById('typing-indicator-wrapper');
                 const tiLabel = document.getElementById('typing-indicator-label');
@@ -1775,7 +1787,7 @@ const addMessage = (message) => {
                 }
             });
             if (changed) {
-                _updateReadReceiptsDOM(); throttledSaveData();
+                renderMessages(true); throttledSaveData();
             }
 
 
