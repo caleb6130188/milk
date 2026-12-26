@@ -758,20 +758,20 @@ function populateThemeSelector() {
 const TEXT_COLOR_ITEMS = [
  {id:'my-message',name:'我发送的普通消息文字',sample:'妹妹今天开心吗？',selector:'.message-sent'},
  {id:'partner-message',name:'对方发送的普通消息文字',sample:'当然开心呀',selector:'.message-received'},
- {id:'my-quote',name:'我发送的引用回复文字',sample:'回复：你在做什么？',selector:'.message-sent .reply-quote, .message-sent .quoted-message'},
- {id:'partner-quote',name:'对方发送的引用回复文字',sample:'回复：我想你了',selector:'.message-received .reply-quote, .message-received .quoted-message'},
+ {id:'my-quote',name:'我发送的引用回复文字',sample:'回复：你在做什么？',selector:'.message-sent .reply-quote, .message-sent .quoted-message, .message-sent .reply-preview'},
+ {id:'partner-quote',name:'对方发送的引用回复文字',sample:'回复：我想你了',selector:'.message-received .reply-quote, .message-received .quoted-message, .message-received .reply-preview'},
  {id:'my-word-card',name:'我发送的拼字卡文字',sample:'怡　想　你',selector:'.message-sent .word-card, .message-sent .word-card-text'},
  {id:'partner-word-card',name:'对方发送的拼字卡文字',sample:'今天也要开心',selector:'.message-received .word-card, .message-received .word-card-text'},
  {id:'my-special',name:'我发送的特殊消息文字',sample:'你撤回了一条消息',selector:'.message-sent .special-message, .message-sent .system-message'},
  {id:'partner-special',name:'对方发送的特殊消息文字',sample:'撤回了一条消息',selector:'.message-received .special-message, .message-received .system-message'},
- {id:'edited',name:'消息「已编辑」标记',sample:'已编辑',selector:'.message-edited, .edited-label'},
+ {id:'edited',name:'消息「已编辑」标记',sample:'已编辑',selector:'.edited-label, .message-edited-label'},
  {id:'links',name:'聊天消息中的链接文字',sample:'https://example.com',selector:'.message a'},
- {id:'message-time',name:'聊天消息时间',sample:'19:33:36',selector:'.message-time, .timestamp, .msg-time'},
- {id:'read',name:'已读状态文字',sample:'已读',selector:'.read-receipt.read'},
- {id:'unread',name:'未读状态文字',sample:'未读',selector:'.read-receipt:not(.read)'},
- {id:'sending',name:'消息发送中状态',sample:'发送中',selector:'.message-sending, .sending-status'},
- {id:'send-failed',name:'消息发送失败状态',sample:'发送失败',selector:'.message-failed, .send-failed'},
- {id:'date-divider',name:'聊天日期分隔文字',sample:'今天',selector:'.date-divider, .chat-date-divider'},
+ {id:'message-time',name:'聊天消息时间',sample:'19:33:36',selector:'.message-meta .timestamp'},
+ {id:'read',name:'已读状态文字',sample:'已读',selector:'.message-meta .read-receipt.read'},
+ {id:'unread',name:'未读状态文字',sample:'未读',selector:'.message-meta .read-receipt:not(.read)'},
+ {id:'sending',name:'消息发送中状态',sample:'发送中',selector:'.message-sending, .sending-status, .message-meta .sending'},
+ {id:'send-failed',name:'消息发送失败状态',sample:'发送失败',selector:'.message-failed, .send-failed, .message-meta .failed'},
+ {id:'date-divider',name:'聊天日期分隔文字',sample:'今天',selector:'.date-divider, .chat-date-divider, .message-date-divider'},
  {id:'my-name',name:'我的昵称',sample:'妹妹',selector:'.my-name, #my-name, .me-name'},
  {id:'partner-name',name:'对方昵称',sample:'阿屿',selector:'.partner-name, #partner-name'},
  {id:'chat-title',name:'聊天对象名称',sample:'女朋友',selector:'.chat-title, #chat-title'},
@@ -779,8 +779,8 @@ const TEXT_COLOR_ITEMS = [
  {id:'partner-note',name:'对方备注名称',sample:'哥哥',selector:'.partner-remark, .contact-remark'},
  {id:'online',name:'在线状态文字',sample:'在线',selector:'.online-status, .status-online'},
  {id:'offline',name:'离线状态文字',sample:'离线',selector:'.offline-status, .status-offline'},
- {id:'typing',name:'正在输入提示文字',sample:'对方正在输入…',selector:'.typing-indicator, .typing-text'},
- {id:'choosing',name:'正在挑选字卡提示文字',sample:'对方正在挑选字卡…',selector:'.choosing-indicator, .choosing-text'},
+ {id:'typing',name:'正在输入提示文字',sample:'对方正在输入…',selector:'.typing-indicator-label, .typing-indicator-label *'},
+ {id:'choosing',name:'正在挑选字卡提示文字',sample:'对方正在挑选字卡…',selector:'.typing-indicator-label, .typing-indicator-label *'},
  {id:'system',name:'系统通知文字',sample:'你们已经成为好友',selector:'.system-notice, .system-message:not(.message)'},
  {id:'poke',name:'拍一拍提示文字',sample:'你拍了拍对方',selector:'.poke-notice, .poke-message'},
  {id:'red-envelope',name:'红包相关文字',sample:'恭喜发财，大吉大利',selector:'.red-envelope, .red-envelope-message'},
@@ -802,9 +802,9 @@ const TEXT_COLOR_ITEMS = [
  {id:'search-placeholder',name:'搜索框提示文字',sample:'搜索聊天记录',selector:'#text-color-search::placeholder, .search-input::placeholder'},
  {id:'slider-value',name:'滑块数值文字',sample:'80%',selector:'.range-value, .slider-value'},
  {id:'tag',name:'状态标签文字',sample:'已开启　已关闭',selector:'.status-tag, .setting-tag'},
- {id:'toast',name:'操作通知提示文字',sample:'保存成功',selector:'.notification, .toast'},
+ {id:'toast',name:'操作通知提示文字',sample:'保存成功',selector:'.notification-toast, .notification, .toast'},
  {id:'error',name:'错误提示文字',sample:'操作失败，请重试',selector:'.error-message, .validation-error'},
- {id:'empty',name:'空白页面提示文字',sample:'这里暂时还没有内容',selector:'.empty-state, .empty-placeholder'},
+ {id:'empty',name:'空白页面提示文字',sample:'这里暂时还没有内容',selector:'.empty-state p, .empty-placeholder'},
  {id:'loading',name:'加载中提示文字',sample:'正在加载…',selector:'.loading-text, .loading-indicator'},
  {id:'file',name:'文件上传与下载提示文字',sample:'文件上传成功',selector:'.file-message, .upload-status, .download-status'},
  {id:'welcome',name:'开屏与欢迎页面文字',sample:'我们的故事，始于此刻',selector:'.welcome-title, .welcome-subtitle, #private-splash-enter'}
@@ -815,7 +815,7 @@ function applyTextColorOverrides() {
  const values=(settings.textColorOverrides && settings.textColorOverrides[mode]) || {};
  let style=document.getElementById('user-text-color-overrides');
  if(!style){style=document.createElement('style');style.id='user-text-color-overrides';document.head.appendChild(style);}
- style.textContent=TEXT_COLOR_ITEMS.map(item=>values[item.id] ? item.selector.split(',').map(sel=>sel.trim()+'{color:'+values[item.id]+' !important;}').join('\n') : '').join('\n');
+ style.textContent=TEXT_COLOR_ITEMS.map(item=>values[item.id] ? item.selector.split(',').map(sel=>{const s=sel.trim();return s+'{color:'+values[item.id]+' !important;}'+(s.includes('::')?'':s+' *{color:'+values[item.id]+' !important;}');}).join('\n') : '').join('\n');
 }
 function renderTextColorControls(filter='') {
  const host=document.getElementById('text-color-controls'); if(!host)return;
