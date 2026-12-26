@@ -191,8 +191,7 @@ function loadMoreHistory() {
                 partnerAvatarShape: 'circle',
 autoSendEnabled: false,
 autoSendInterval: 5,
-        allowReadNoReply: false, 
-        readNoReplyChance: 0.2,
+        readNoReplyChance: 50,
         readReceiptChance: 80,
         timeFormat: 'HH:mm',
         customSoundUrl: '',
@@ -1610,12 +1609,13 @@ const addMessage = (message) => {
 
             // 已读结果在此刻生效；第三阶段：是否愿意回复。
             markUserMessagesRead();
-            if (Math.random() < 0.5) {
+            const noReplyChance = Math.max(0, Math.min(100, Number(settings.readNoReplyChance ?? 50))) / 100;
+            if (Math.random() >= noReplyChance) {
                 beginReply();
                 return;
             }
 
-            // 不愿回复时开启 63 秒窗口，在窗口内随机时刻反复独立判断。
+            // 暂不回复时开启 63 秒窗口，在窗口内随机时刻反复独立判断。
             clearPendingSpecials();
             const reconsiderDeadline = Date.now() + 63000;
             const reconsider = () => {
