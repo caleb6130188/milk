@@ -808,6 +808,38 @@ const TEXT_COLOR_ITEMS = [
  {id:'welcome',name:'开屏与欢迎页面文字',sample:'我们的故事，始于此刻',selector:'.welcome-title, .welcome-subtitle, #private-splash-enter'}
 ];
 function getTextColorMode() { return settings && settings.isDarkMode ? 'dark' : 'light'; }
+function textColorToHex(color) {
+ const value=String(color||'').trim();
+ if(/^#[0-9a-f]{6}$/i.test(value)) return value;
+ const match=value.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+ if(match) return '#'+match.slice(1,4).map(v=>Math.max(0,Math.min(255,Number(v))).toString(16).padStart(2,'0')).join('');
+ return '#000000';
+}
+function getOriginalTextColor(item) {
+ for(const selector of String(item.selector||'').split(',')) {
+  const s=selector.trim();
+  if(!s || s.includes('::')) continue;
+  try {
+   const target=document.querySelector(s);
+   if(target) {
+    const color=getComputedStyle(target).color;
+    if(color) return textColorToHex(color);
+   }
+  } catch(e) {}
+ }
+ const rootColor=getComputedStyle(document.documentElement).getPropertyValue('--text-primary').trim();
+ if(rootColor) {
+  const probe=document.createElement('span');
+  probe.style.color=rootColor;
+  probe.style.position='absolute';
+  probe.style.visibility='hidden';
+  document.body.appendChild(probe);
+  const color=getComputedStyle(probe).color;
+  probe.remove();
+  if(color) return textColorToHex(color);
+ }
+ return settings && settings.isDarkMode ? '#f2f2f2' : '#333333';
+}
 function applyTextColorOverrides() {
  const root=document.documentElement, mode=getTextColorMode();
  const values=(settings.textColorOverrides && settings.textColorOverrides[mode]) || {};
@@ -821,15 +853,17 @@ function renderTextColorControls(filter='') {
  const q=String(filter).trim().toLowerCase();
  const items=TEXT_COLOR_ITEMS.filter(item=>(item.name+' '+item.sample).toLowerCase().includes(q));
  host.innerHTML=items.map(item=>{
+  const originalColor=getOriginalTextColor(item);
   const color=values[item.id] || '';
+  const shownColor=color || originalColor;
   return '<div class="text-color-item" data-text-color-id="'+item.id+'" style="border:1px solid var(--border-color);border-radius:12px;padding:11px;background:var(--secondary-bg,var(--primary-bg));">'
    +'<div style="font-size:12px;font-weight:650;color:var(--text-primary);margin-bottom:8px;">正在调整：'+item.name+'</div>'
    +'<div style="padding:12px;border-radius:9px;background:var(--primary-bg);border:1px solid var(--border-color);margin-bottom:9px;">'
-   +'<div style="font-size:15px;font-weight:600;color:'+(color||'var(--text-primary)')+';">'+item.sample+'</div>'
+   +'<div style="font-size:15px;font-weight:600;color:'+shownColor+';">'+item.sample+'</div>'
    +'<div style="font-size:10px;color:var(--text-secondary);margin-top:4px;">文字效果预览 · '+item.name+'</div></div>'
    +'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">'
    +'<label style="font-size:11px;color:var(--text-secondary);">选择此项文字颜色</label>'
-   +'<input type="color" aria-label="'+item.name+'颜色" data-text-color-picker="'+item.id+'" value="'+(color||'#FF9A55')+'" style="width:46px;height:34px;border:1px solid var(--border-color);border-radius:8px;background:transparent;padding:2px;">'
+   +'<input type="color" aria-label="'+item.name+'颜色" data-text-color-picker="'+item.id+'" value="'+shownColor+'" style="width:46px;height:34px;border:1px solid var(--border-color);border-radius:8px;background:transparent;padding:2px;">'
    +'</div><div style="display:flex;justify-content:flex-end;margin-top:7px;"><button type="button" data-text-color-reset="'+item.id+'" style="border:0;background:none;color:var(--text-secondary);font-size:11px;padding:4px 0;">恢复此项默认颜色</button></div></div>';
  }).join('') || '<div style="padding:18px;text-align:center;color:var(--text-secondary);font-size:12px;">没有找到匹配的文字项目</div>';
  host.querySelectorAll('[data-text-color-picker]').forEach(input=>input.addEventListener('input',()=>{
