@@ -125,6 +125,7 @@ function applyAvatarShapeToDOM(type, shape) {
 
 
 function initThemeEditor() {
+    initTextColorCustomizer();
     const openEditorBtn = document.getElementById('open-theme-editor');
     
     if (openEditorBtn) {
@@ -751,3 +752,127 @@ function populateThemeSelector() {
             renderThemeSchemesList();
         }
 
+
+
+/* 独立文字颜色自定义：每个文字类型拥有独立变量，并按浅色/深色主题分别保存。 */
+const TEXT_COLOR_ITEMS = [
+ {id:'my-message',name:'我发送的普通消息文字',sample:'妹妹今天开心吗？',selector:'.message-sent'},
+ {id:'partner-message',name:'对方发送的普通消息文字',sample:'当然开心呀',selector:'.message-received'},
+ {id:'my-quote',name:'我发送的引用回复文字',sample:'回复：你在做什么？',selector:'.message-sent .reply-quote, .message-sent .quoted-message'},
+ {id:'partner-quote',name:'对方发送的引用回复文字',sample:'回复：我想你了',selector:'.message-received .reply-quote, .message-received .quoted-message'},
+ {id:'my-word-card',name:'我发送的拼字卡文字',sample:'怡　想　你',selector:'.message-sent .word-card, .message-sent .word-card-text'},
+ {id:'partner-word-card',name:'对方发送的拼字卡文字',sample:'今天也要开心',selector:'.message-received .word-card, .message-received .word-card-text'},
+ {id:'my-special',name:'我发送的特殊消息文字',sample:'你撤回了一条消息',selector:'.message-sent .special-message, .message-sent .system-message'},
+ {id:'partner-special',name:'对方发送的特殊消息文字',sample:'撤回了一条消息',selector:'.message-received .special-message, .message-received .system-message'},
+ {id:'edited',name:'消息「已编辑」标记',sample:'已编辑',selector:'.message-edited, .edited-label'},
+ {id:'links',name:'聊天消息中的链接文字',sample:'https://example.com',selector:'.message a'},
+ {id:'message-time',name:'聊天消息时间',sample:'19:33:36',selector:'.message-time, .timestamp, .msg-time'},
+ {id:'read',name:'已读状态文字',sample:'已读',selector:'.read-receipt.read'},
+ {id:'unread',name:'未读状态文字',sample:'未读',selector:'.read-receipt:not(.read)'},
+ {id:'sending',name:'消息发送中状态',sample:'发送中',selector:'.message-sending, .sending-status'},
+ {id:'send-failed',name:'消息发送失败状态',sample:'发送失败',selector:'.message-failed, .send-failed'},
+ {id:'date-divider',name:'聊天日期分隔文字',sample:'今天',selector:'.date-divider, .chat-date-divider'},
+ {id:'my-name',name:'我的昵称',sample:'妹妹',selector:'.my-name, #my-name, .me-name'},
+ {id:'partner-name',name:'对方昵称',sample:'阿屿',selector:'.partner-name, #partner-name'},
+ {id:'chat-title',name:'聊天对象名称',sample:'女朋友',selector:'.chat-title, #chat-title'},
+ {id:'my-note',name:'我的备注名称',sample:'小笨蛋',selector:'.my-remark, .me-remark'},
+ {id:'partner-note',name:'对方备注名称',sample:'哥哥',selector:'.partner-remark, .contact-remark'},
+ {id:'online',name:'在线状态文字',sample:'在线',selector:'.online-status, .status-online'},
+ {id:'offline',name:'离线状态文字',sample:'离线',selector:'.offline-status, .status-offline'},
+ {id:'typing',name:'正在输入提示文字',sample:'对方正在输入…',selector:'.typing-indicator, .typing-text'},
+ {id:'choosing',name:'正在挑选字卡提示文字',sample:'对方正在挑选字卡…',selector:'.choosing-indicator, .choosing-text'},
+ {id:'system',name:'系统通知文字',sample:'你们已经成为好友',selector:'.system-notice, .system-message:not(.message)'},
+ {id:'poke',name:'拍一拍提示文字',sample:'你拍了拍对方',selector:'.poke-notice, .poke-message'},
+ {id:'red-envelope',name:'红包相关文字',sample:'恭喜发财，大吉大利',selector:'.red-envelope, .red-envelope-message'},
+ {id:'gift',name:'礼物相关文字',sample:'送给你一份礼物',selector:'.gift-message, .gift-card'},
+ {id:'choice',name:'抉择结果文字',sample:'我选择了第一个选项',selector:'.choice-result, .decision-result'},
+ {id:'fortune',name:'运势结果文字',sample:'今日运势：大吉',selector:'.fortune-result, .divination-result'},
+ {id:'anniversary',name:'重要日提醒文字',sample:'距离纪念日还有3天',selector:'.anniversary-notice, .important-day-notice'},
+ {id:'mood',name:'心情手帐文字',sample:'今天心情不错',selector:'.mood-entry, .mood-text'},
+ {id:'top-nav',name:'顶部导航文字',sample:'聊天　联系人　设置',selector:'.top-nav, .header-nav'},
+ {id:'bottom-nav',name:'底部导航文字',sample:'首页　消息　我的',selector:'.bottom-nav, .tab-bar'},
+ {id:'toolbar',name:'聊天工具栏文字',sample:'图片　表情　更多',selector:'.chat-toolbar, .toolbar-label'},
+ {id:'menu',name:'菜单选项文字',sample:'撤回　编辑　删除',selector:'.context-menu, .dropdown-menu'},
+ {id:'modal-title',name:'弹窗标题文字',sample:'聊天设置',selector:'.modal-title'},
+ {id:'modal-body',name:'弹窗正文文字',sample:'是否确认删除？',selector:'.modal-content, .modal-body'},
+ {id:'modal-button',name:'弹窗按钮文字',sample:'确认　取消',selector:'.modal-btn'},
+ {id:'setting-label',name:'设置项目名称',sample:'消息通知',selector:'.settings-section-title, .setting-pill-label, .settings-card span'},
+ {id:'setting-desc',name:'设置项目说明文字',sample:'开启后将收到消息提醒',selector:'.setting-description, .settings-desc, .setting-hint'},
+ {id:'input-placeholder',name:'输入框提示文字',sample:'请输入消息',selector:'#message-input::placeholder, textarea::placeholder, input::placeholder'},
+ {id:'search-placeholder',name:'搜索框提示文字',sample:'搜索聊天记录',selector:'#text-color-search::placeholder, .search-input::placeholder'},
+ {id:'slider-value',name:'滑块数值文字',sample:'80%',selector:'.range-value, .slider-value'},
+ {id:'tag',name:'状态标签文字',sample:'已开启　已关闭',selector:'.status-tag, .setting-tag'},
+ {id:'toast',name:'操作通知提示文字',sample:'保存成功',selector:'.notification, .toast'},
+ {id:'error',name:'错误提示文字',sample:'操作失败，请重试',selector:'.error-message, .validation-error'},
+ {id:'empty',name:'空白页面提示文字',sample:'这里暂时还没有内容',selector:'.empty-state, .empty-placeholder'},
+ {id:'loading',name:'加载中提示文字',sample:'正在加载…',selector:'.loading-text, .loading-indicator'},
+ {id:'file',name:'文件上传与下载提示文字',sample:'文件上传成功',selector:'.file-message, .upload-status, .download-status'},
+ {id:'welcome',name:'开屏与欢迎页面文字',sample:'我们的故事，始于此刻',selector:'.welcome-title, .welcome-subtitle, #private-splash-enter'}
+];
+function getTextColorMode() { return settings && settings.isDarkMode ? 'dark' : 'light'; }
+function applyTextColorOverrides() {
+ const root=document.documentElement, mode=getTextColorMode();
+ const values=(settings.textColorOverrides && settings.textColorOverrides[mode]) || {};
+ let style=document.getElementById('user-text-color-overrides');
+ if(!style){style=document.createElement('style');style.id='user-text-color-overrides';document.head.appendChild(style);}
+ style.textContent=TEXT_COLOR_ITEMS.map(item=>values[item.id] ? item.selector.split(',').map(sel=>sel.trim()+'{color:'+values[item.id]+' !important;}').join('\n') : '').join('\n');
+}
+function renderTextColorControls(filter='') {
+ const host=document.getElementById('text-color-controls'); if(!host)return;
+ const mode=getTextColorMode(), values=(settings.textColorOverrides && settings.textColorOverrides[mode]) || {};
+ const q=String(filter).trim().toLowerCase();
+ const items=TEXT_COLOR_ITEMS.filter(item=>(item.name+' '+item.sample).toLowerCase().includes(q));
+ host.innerHTML=items.map(item=>{
+  const color=values[item.id] || '';
+  return '<div class="text-color-item" data-text-color-id="'+item.id+'" style="border:1px solid var(--border-color);border-radius:12px;padding:11px;background:var(--secondary-bg,var(--primary-bg));">'
+   +'<div style="font-size:12px;font-weight:650;color:var(--text-primary);margin-bottom:8px;">正在调整：'+item.name+'</div>'
+   +'<div style="padding:12px;border-radius:9px;background:var(--primary-bg);border:1px solid var(--border-color);margin-bottom:9px;">'
+   +'<div style="font-size:15px;font-weight:600;color:'+(color||'var(--text-primary)')+';">'+item.sample+'</div>'
+   +'<div style="font-size:10px;color:var(--text-secondary);margin-top:4px;">文字效果预览 · '+item.name+'</div></div>'
+   +'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">'
+   +'<label style="font-size:11px;color:var(--text-secondary);">选择此项文字颜色</label>'
+   +'<input type="color" aria-label="'+item.name+'颜色" data-text-color-picker="'+item.id+'" value="'+(color||'#FF9A55')+'" style="width:46px;height:34px;border:1px solid var(--border-color);border-radius:8px;background:transparent;padding:2px;">'
+   +'</div><div style="display:flex;justify-content:flex-end;margin-top:7px;"><button type="button" data-text-color-reset="'+item.id+'" style="border:0;background:none;color:var(--text-secondary);font-size:11px;padding:4px 0;">恢复此项默认颜色</button></div></div>';
+ }).join('') || '<div style="padding:18px;text-align:center;color:var(--text-secondary);font-size:12px;">没有找到匹配的文字项目</div>';
+ host.querySelectorAll('[data-text-color-picker]').forEach(input=>input.addEventListener('input',()=>{
+  const id=input.dataset.textColorPicker;
+  if(!settings.textColorOverrides)settings.textColorOverrides={light:{},dark:{}};
+  const m=getTextColorMode(); if(!settings.textColorOverrides[m])settings.textColorOverrides[m]={};
+  settings.textColorOverrides[m][id]=input.value;
+  applyTextColorOverrides();
+  const card=input.closest('.text-color-item'); const sample=card&&card.querySelector('div[style*="font-size:15px"]'); if(sample)sample.style.color=input.value;
+  const label=card&&card.querySelector('.text-color-preview-hex'); if(label)label.textContent=input.value;
+  throttledSaveData();
+ }));
+ host.querySelectorAll('[data-text-color-reset]').forEach(btn=>btn.addEventListener('click',()=>{
+  const m=getTextColorMode(); if(settings.textColorOverrides&&settings.textColorOverrides[m])delete settings.textColorOverrides[m][btn.dataset.textColorReset];
+  applyTextColorOverrides(); renderTextColorControls(document.getElementById('text-color-search')?.value||''); throttledSaveData();
+ }));
+}
+window.showTextColorPanel=function(){
+ const nav=document.getElementById('appearance-nav-grid'), panel=document.getElementById('appearance-panel-container');
+ if(nav)nav.style.display='none'; if(panel)panel.style.display='block';
+ document.querySelectorAll('#appearance-panel-container .appearance-sub-panel').forEach(el=>el.style.display='none');
+ const target=document.getElementById('appearance-panel-text-colors'); if(target)target.style.display='block';
+ const title=document.getElementById('appearance-panel-title'); if(title)title.textContent='文字颜色（逐项自定义）';
+ const back=document.querySelector('#appearance-panel-container > div:first-child'); if(back)back.style.display='flex';
+ const mode=document.getElementById('text-color-mode-label'); if(mode)mode.textContent='当前编辑：'+(getTextColorMode()==='dark'?'深色主题':'浅色主题')+' · 两种主题分别保存';
+ renderTextColorControls(document.getElementById('text-color-search')?.value||'');
+};
+window.setTextColorPreset=function(color){
+ if(!settings.textColorOverrides)settings.textColorOverrides={light:{},dark:{}};
+ const m=getTextColorMode(); if(!settings.textColorOverrides[m])settings.textColorOverrides[m]={};
+ TEXT_COLOR_ITEMS.forEach((item,i)=>settings.textColorOverrides[m][item.id]=i%2===0?'#FF9A55':'#559BD8');
+ applyTextColorOverrides(); renderTextColorControls(document.getElementById('text-color-search')?.value||''); throttledSaveData();
+};
+window.resetAllTextColors=function(){
+ if(!confirm('确定恢复当前主题下所有文字颜色的默认值吗？'))return;
+ const m=getTextColorMode(); if(settings.textColorOverrides)settings.textColorOverrides[m]={};
+ applyTextColorOverrides(); renderTextColorControls(document.getElementById('text-color-search')?.value||''); throttledSaveData();
+};
+function initTextColorCustomizer(){
+ if(!settings.textColorOverrides)settings.textColorOverrides={light:{},dark:{}};
+ applyTextColorOverrides();
+ const search=document.getElementById('text-color-search');
+ if(search)search.addEventListener('input',()=>renderTextColorControls(search.value));
+}
