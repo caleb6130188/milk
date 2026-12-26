@@ -1339,10 +1339,15 @@ body:not(.private-splash-entered)>:not(#private-splash){visibility:hidden!import
                                 <span>0% 从不已读</span><span>100% 必定已读</span>
                             </div>
                         </div>
-                        <div class="setting-pill-row" id="read-no-reply-toggle">
-                            <span class="setting-pill-icon"><i class="fas fa-comment-slash"></i></span>
-                            <span class="setting-pill-label">已读不回</span>
-                            <div class="setting-pill-switch"><div class="setting-pill-knob"></div></div>
+                        <div class="setting-range-row" id="read-no-reply-chance-row" style="padding:10px 2px 12px;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;">
+                                <span class="setting-pill-label">已读后暂不回复概率</span>
+                                <span id="read-no-reply-chance-value" style="font-size:13px;font-weight:600;color:var(--accent-color);">50%</span>
+                            </div>
+                            <input id="read-no-reply-chance-slider" type="range" min="0" max="100" step="5" value="50" style="width:100%;accent-color:var(--accent-color);">
+                            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-secondary);opacity:.75;">
+                                <span>0% 立即进入回复判断</span><span>100% 暂不回复</span>
+                            </div>
                         </div>
                         <div class="setting-pill-row" id="typing-indicator-toggle">
                             <span class="setting-pill-icon"><i class="fas fa-clone"></i></span>
@@ -2698,7 +2703,7 @@ body:not(.private-splash-entered)>:not(#private-splash){visibility:hidden!import
     <script src="js/utils.js?v=20261219-20"></script>
     <script src="js/backup-engine.js?v=20261219-20"></script>
     <script src="js/state.js?v=20261219-20"></script>
-    <script src="js/core.js?v=20261226-read-probability-v1"></script>
+    <script src="js/core.js?v=20261226-no-reply-probability-v1"></script>
 
     <!-- == 功能模块 == -->
     <script src="js/features/mood.js?v=20261219-20"></script>
@@ -2716,7 +2721,7 @@ body:not(.private-splash-entered)>:not(#private-splash){visibility:hidden!import
     <script src="js/features.js?v=20261219-20"></script> 
     <script src="js/data.js?v=20261219-20"></script>
     <script src="js/onboarding.js?v=20261219-20"></script> 
-    <script src="js/listeners.js?v=20261226-read-probability-v1"></script>
+    <script src="js/listeners.js?v=20261226-no-reply-probability-v1"></script>
     <script src="js/features/word-cards.js?v=20261220-01"></script>
     <script src="js/features/chat-task-recovery.js?v=20261226-delivery-timestamp-v1"></script>
     <script src="js/features/nicknames.js?v=20261220-01"></script>
