@@ -340,13 +340,18 @@ function initThemeEditor() {
                     input.addEventListener('input', (e) => {
                         const v = e.target.dataset.variable;
                         const val = e.target.value;
-                        document.documentElement.style.setProperty(v, val);
+                        const root = document.documentElement;
+                        root.style.setProperty(v, val);
                         swatch.style.background = val;
+                        if (!settings.customThemeColors || typeof settings.customThemeColors !== 'object') settings.customThemeColors = {};
+                        settings.customThemeColors[v] = val;
                         if (v === '--accent-color') {
                             const h = val.replace('#','');
-                            document.documentElement.style.setProperty('--accent-color-rgb',
-                                `${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)}`);
+                            const rgb = `${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)}`;
+                            root.style.setProperty('--accent-color-rgb', rgb);
+                            settings.customThemeColors['--accent-color-rgb'] = rgb;
                         }
+                        if (typeof throttledSaveData === 'function') throttledSaveData();
                     });
 
                     grid.appendChild(item);
