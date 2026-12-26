@@ -444,13 +444,20 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
         '#sound-toggle': { prop: 'soundEnabled', name: '音效' },
         '#read-receipts-toggle': { prop: 'readReceiptsEnabled', name: '已读回执' },
         '#typing-indicator-toggle': { prop: 'typingIndicatorEnabled', name: '正在输入' },
-        '#read-no-reply-toggle': { prop: 'allowReadNoReply', name: '已读不回' },
+        
         '#emoji-mix-toggle': { prop: 'emojiMixEnabled', name: '表情消息' }
     };
     for (const [selector, { prop }] of Object.entries(toggleSyncMap)) {
         const el = document.querySelector(selector);
         const val = prop === 'emojiMixEnabled' ? (settings[prop] !== false) : !!settings[prop];
         if (el) el.classList.toggle('active', val);
+    }
+    const noReplyChanceSlider = document.getElementById('read-no-reply-chance-slider');
+    const noReplyChanceValue = document.getElementById('read-no-reply-chance-value');
+    if (noReplyChanceSlider) {
+        const chance = Math.max(0, Math.min(100, Number(settings.readNoReplyChance ?? 50)));
+        noReplyChanceSlider.value = chance;
+        if (noReplyChanceValue) noReplyChanceValue.textContent = chance + '%';
     }
     const readChanceSlider = document.getElementById('read-receipt-chance-slider');
     const readChanceValue = document.getElementById('read-receipt-chance-value');
@@ -1071,7 +1078,7 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
                 },
                 '#typing-indicator-toggle': {
                     prop: 'typingIndicatorEnabled', name: '正在输入'},
-                    '#read-no-reply-toggle': { prop: 'allowReadNoReply', name: '已读不回' },
+                    
                     '#emoji-mix-toggle': { prop: 'emojiMixEnabled', name: '表情混入消息' }
 };
 
@@ -1093,6 +1100,20 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
                     if (prop !== 'soundEnabled') renderMessages(true);
                     showNotification(`${name}已${settings[prop] ? '开启': '关闭'}`, 'success');
                 });
+            }
+
+            const noReplyChanceSlider = document.getElementById('read-no-reply-chance-slider');
+            const noReplyChanceValue = document.getElementById('read-no-reply-chance-value');
+            if (noReplyChanceSlider) {
+                const initialChance = Math.max(0, Math.min(100, Number(settings.readNoReplyChance ?? 50)));
+                noReplyChanceSlider.value = initialChance;
+                if (noReplyChanceValue) noReplyChanceValue.textContent = initialChance + '%';
+                noReplyChanceSlider.addEventListener('input', (e) => {
+                    const chance = Math.max(0, Math.min(100, Number(e.target.value)));
+                    settings.readNoReplyChance = chance;
+                    if (noReplyChanceValue) noReplyChanceValue.textContent = chance + '%';
+                });
+                noReplyChanceSlider.addEventListener('change', throttledSaveData);
             }
 
             const readChanceSlider = document.getElementById('read-receipt-chance-slider');
@@ -3452,7 +3473,7 @@ window.setTypingIndicatorStyle = function(style) {
             try { if (typeof setupAppearancePanelFrameSettings === 'function') setupAppearancePanelFrameSettings(); } catch (error) { console.warn('外观边框设置初始化跳过:', error); }
         } else {
             try {
-                const map = {'#reply-toggle':'replyEnabled','#sound-toggle':'soundEnabled','#read-receipts-toggle':'readReceiptsEnabled','#typing-indicator-toggle':'typingIndicatorEnabled','#read-no-reply-toggle':'allowReadNoReply','#emoji-mix-toggle':'emojiMixEnabled'};
+                const map = {'#reply-toggle':'replyEnabled','#sound-toggle':'soundEnabled','#read-receipts-toggle':'readReceiptsEnabled','#typing-indicator-toggle':'typingIndicatorEnabled','#emoji-mix-toggle':'emojiMixEnabled'};
                 Object.entries(map).forEach(([selector, key]) => {
                     const el = document.querySelector(selector);
                     if (el && typeof settings !== 'undefined') el.classList.toggle('active', key === 'emojiMixEnabled' ? settings[key] !== false : !!settings[key]);
