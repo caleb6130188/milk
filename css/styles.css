@@ -11879,6 +11879,7 @@ html body .red-envelope-card.red-envelope-card-open .red-envelope-icon svg {
 /* Chat controls: icon-only appearance, with wallpaper visible underneath. */
 .header-actions .action-btn,
 .input-buttons .input-btn,
+.input-area > .input-btn,
 .input-buttons .send-btn,
 #call-toolbar-btn {
     appearance:none !important;
@@ -11897,6 +11898,9 @@ html body .red-envelope-card.red-envelope-card-open .red-envelope-icon svg {
 .input-buttons .input-btn:hover,
 .input-buttons .input-btn:active,
 .input-buttons .input-btn:focus,
+.input-area > .input-btn:hover,
+.input-area > .input-btn:active,
+.input-area > .input-btn:focus,
 .input-buttons .send-btn:hover,
 .input-buttons .send-btn:active,
 .input-buttons .send-btn:focus,
@@ -11938,6 +11942,7 @@ html body .red-envelope-card.red-envelope-card-open .red-envelope-icon svg {
 }
 .header-actions .action-btn,
 .input-buttons .input-btn,
+.input-area > .input-btn,
 #call-toolbar-btn,
 #call-toolbar-btn > i {
     color:var(--toolbar-btn-color, var(--text-secondary)) !important;
