@@ -58,7 +58,9 @@
     }
     const exists = (messages || []).some(m => String(m.id) === String(task.message.id));
     if (!exists) {
-      addMessage({ ...task.message, timestamp: new Date(task.message.timestamp) });
+      // Timestamp messages when they are actually delivered, not when the reply plan is generated.
+      // This keeps later partner messages after any user messages sent mid-reply.
+      addMessage({ ...task.message, timestamp: new Date() });
       if (task.notify && typeof window._sendPartnerNotification === 'function') window._sendPartnerNotification(settings.partnerName || '对方', task.notify);
       if (task.sound !== false && typeof playSound === 'function') playSound('message');
     }
