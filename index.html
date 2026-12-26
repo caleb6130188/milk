@@ -1329,6 +1329,16 @@ body:not(.private-splash-entered)>:not(#private-splash){visibility:hidden!import
                             <button id="rr-style-icon" class="modal-btn modal-btn-primary" style="padding:5px 12px;font-size:12px;" onclick="setReadReceiptStyle('icon')"><i class="fas fa-check-double"></i> 图形</button>
                             <button id="rr-style-text" class="modal-btn modal-btn-secondary" style="padding:5px 12px;font-size:12px;" onclick="setReadReceiptStyle('text')">文字</button>
                         </div>
+                        <div class="setting-range-row" id="read-receipt-chance-row" style="padding:10px 2px 12px;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;">
+                                <span class="setting-pill-label">消息已读概率</span>
+                                <span id="read-receipt-chance-value" style="font-size:13px;font-weight:600;color:var(--accent-color);">80%</span>
+                            </div>
+                            <input id="read-receipt-chance-slider" type="range" min="0" max="100" step="5" value="80" style="width:100%;accent-color:var(--accent-color);">
+                            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-secondary);opacity:.75;">
+                                <span>0% 从不已读</span><span>100% 必定已读</span>
+                            </div>
+                        </div>
                         <div class="setting-pill-row" id="read-no-reply-toggle">
                             <span class="setting-pill-icon"><i class="fas fa-comment-slash"></i></span>
                             <span class="setting-pill-label">已读不回</span>
