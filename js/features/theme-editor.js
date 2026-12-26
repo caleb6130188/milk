@@ -756,8 +756,8 @@ function populateThemeSelector() {
 
 /* 独立文字颜色自定义：每个文字类型拥有独立变量，并按浅色/深色主题分别保存。 */
 const TEXT_COLOR_ITEMS = [
- {id:'my-message',name:'我发送的普通消息文字',sample:'妹妹今天开心吗？',selector:'.message-sent'},
- {id:'partner-message',name:'对方发送的普通消息文字',sample:'当然开心呀',selector:'.message-received'},
+ {id:'my-message',name:'我发送的普通消息文字',sample:'妹妹今天开心吗？',selector:'.message.message-sent:not(.message-red-envelope):not(.message-gift):not(.message-gift-notice):not(.message-choice-card):not(.message-image-bubble-none)',descendants:false},
+ {id:'partner-message',name:'对方发送的普通消息文字',sample:'当然开心呀',selector:'.message.message-received:not(.message-red-envelope):not(.message-gift):not(.message-gift-notice):not(.message-choice-card):not(.message-image-bubble-none)',descendants:false},
  {id:'my-quote',name:'我发送的引用回复文字',sample:'回复：你在做什么？',selector:'.message-sent .reply-quote, .message-sent .quoted-message, .message-sent .reply-preview'},
  {id:'partner-quote',name:'对方发送的引用回复文字',sample:'回复：我想你了',selector:'.message-received .reply-quote, .message-received .quoted-message, .message-received .reply-preview'},
  {id:'my-word-card',name:'我发送的拼字卡文字',sample:'怡　想　你',selector:'.message-sent .word-card-bubble-text'},
@@ -815,7 +815,7 @@ function applyTextColorOverrides() {
  const values=(settings.textColorOverrides && settings.textColorOverrides[mode]) || {};
  let style=document.getElementById('user-text-color-overrides');
  if(!style){style=document.createElement('style');style.id='user-text-color-overrides';document.head.appendChild(style);}
- style.textContent=TEXT_COLOR_ITEMS.map(item=>values[item.id] ? item.selector.split(',').map(sel=>{const s=sel.trim();return s+'{color:'+values[item.id]+' !important;}'+(s.includes('::')?'':s+' *{color:'+values[item.id]+' !important;}');}).join('\n') : '').join('\n');
+ style.textContent=TEXT_COLOR_ITEMS.map(item=>values[item.id] ? item.selector.split(',').map(sel=>{const s=sel.trim();return s+'{color:'+values[item.id]+' !important;}'+(s.includes('::')||item.descendants===false?'':s+' *{color:'+values[item.id]+' !important;}');}).join('\n') : '').join('\n');
 }
 function renderTextColorControls(filter='') {
  const host=document.getElementById('text-color-controls'); if(!host)return;
