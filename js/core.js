@@ -886,6 +886,7 @@ function manageAutoSendTimer() {
             }
 
             DOMElements.html.setAttribute('data-theme', settings.isDarkMode ? 'dark': 'light');
+            if (typeof window.applyTextColorOverrides === 'function') window.applyTextColorOverrides();
             DOMElements.themeToggle.innerHTML = settings.isDarkMode ? '<i class="fas fa-sun"></i>': '<i class="fas fa-moon"></i>';
             DOMElements.partner.name.textContent = settings.partnerName;
             DOMElements.me.name.textContent = settings.myName;
