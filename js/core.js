@@ -143,6 +143,7 @@ function loadMoreHistory() {
                 partnerStatus: "在线",
                 isDarkMode: false,
                 colorTheme: "gold",
+                textColorOverrides: { light: {}, dark: {} },
                 soundEnabled: true,
                 typingIndicatorEnabled: true,
                 typingIndicatorStyle: 'floating',
