@@ -452,6 +452,13 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
         const val = prop === 'emojiMixEnabled' ? (settings[prop] !== false) : !!settings[prop];
         if (el) el.classList.toggle('active', val);
     }
+    const readChanceSlider = document.getElementById('read-receipt-chance-slider');
+    const readChanceValue = document.getElementById('read-receipt-chance-value');
+    if (readChanceSlider) {
+        const chance = Math.max(0, Math.min(100, Number(settings.readReceiptChance ?? 80)));
+        readChanceSlider.value = chance;
+        if (readChanceValue) readChanceValue.textContent = chance + '%';
+    }
     const svSlider = document.getElementById('sound-volume-slider');
     const svVal = document.getElementById('sound-volume-value');
     if (svSlider) { svSlider.value = Math.round((settings.soundVolume || 0.15) * 100); if (svVal) svVal.textContent = svSlider.value + '%'; }
@@ -1086,6 +1093,20 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
                     if (prop !== 'soundEnabled') renderMessages(true);
                     showNotification(`${name}已${settings[prop] ? '开启': '关闭'}`, 'success');
                 });
+            }
+
+            const readChanceSlider = document.getElementById('read-receipt-chance-slider');
+            const readChanceValue = document.getElementById('read-receipt-chance-value');
+            if (readChanceSlider) {
+                const initialChance = Math.max(0, Math.min(100, Number(settings.readReceiptChance ?? 80)));
+                readChanceSlider.value = initialChance;
+                if (readChanceValue) readChanceValue.textContent = initialChance + '%';
+                readChanceSlider.addEventListener('input', (e) => {
+                    const chance = Math.max(0, Math.min(100, Number(e.target.value)));
+                    settings.readReceiptChance = chance;
+                    if (readChanceValue) readChanceValue.textContent = chance + '%';
+                });
+                readChanceSlider.addEventListener('change', throttledSaveData);
             }
 
             const soundVolSlider = document.getElementById('sound-volume-slider');
