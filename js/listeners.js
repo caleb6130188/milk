@@ -455,7 +455,9 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
     const noReplyChanceSlider = document.getElementById('read-no-reply-chance-slider');
     const noReplyChanceValue = document.getElementById('read-no-reply-chance-value');
     if (noReplyChanceSlider) {
-        const chance = Math.max(0, Math.min(100, Number(settings.readNoReplyChance ?? 50)));
+        const storedChance = Number(settings.readNoReplyChance ?? 50);
+        const chance = Math.max(0, Math.min(100, storedChance <= 1 ? storedChance * 100 : storedChance));
+        settings.readNoReplyChance = chance;
         noReplyChanceSlider.value = chance;
         if (noReplyChanceValue) noReplyChanceValue.textContent = chance + '%';
     }
@@ -1105,7 +1107,9 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
             const noReplyChanceSlider = document.getElementById('read-no-reply-chance-slider');
             const noReplyChanceValue = document.getElementById('read-no-reply-chance-value');
             if (noReplyChanceSlider) {
-                const initialChance = Math.max(0, Math.min(100, Number(settings.readNoReplyChance ?? 50)));
+                const storedChance = Number(settings.readNoReplyChance ?? 50);
+                const initialChance = Math.max(0, Math.min(100, storedChance <= 1 ? storedChance * 100 : storedChance));
+                settings.readNoReplyChance = initialChance;
                 noReplyChanceSlider.value = initialChance;
                 if (noReplyChanceValue) noReplyChanceValue.textContent = initialChance + '%';
                 noReplyChanceSlider.addEventListener('input', (e) => {
