@@ -193,6 +193,7 @@ autoSendEnabled: false,
 autoSendInterval: 5,
         allowReadNoReply: false, 
         readNoReplyChance: 0.2,
+        readReceiptChance: 80,
         timeFormat: 'HH:mm',
         customSoundUrl: '',
         // 音效：两方分别可选（若对应 URL 为空则使用内置预设）
@@ -1563,8 +1564,9 @@ const addMessage = (message) => {
                 return;
             }
 
-            // 第二阶段：是否已读。每个阶段均独立进行 50% 判断。
-            if (Math.random() >= 0.5) {
+            // 第二阶段：是否已读。概率由聊天设置控制，默认 80%。
+            const readChance = Math.max(0, Math.min(100, Number(settings.readReceiptChance ?? 80))) / 100;
+            if (Math.random() >= readChance) {
                 clearPendingSpecials();
                 return;
             }
