@@ -1591,7 +1591,7 @@ const addMessage = (message) => {
                 const tiWrapper = document.getElementById('typing-indicator-wrapper');
                 const tiLabel = document.getElementById('typing-indicator-label');
                 const tiAvatar = document.getElementById('typing-indicator-avatar');
-                if (tiLabel) tiLabel.textContent = (settings.partnerName || '对方') + ' 正在挑选字卡';
+                if (tiLabel) { tiLabel.classList.remove('is-typing'); tiLabel.classList.add('is-choosing'); tiLabel.textContent = (settings.partnerName || '对方') + ' 正在挑选字卡'; }
                 if (tiWrapper) { positionTypingIndicator(); tiWrapper.style.display = 'block'; }
                 if (tiAvatar) {
                     const partnerImg = DOMElements.partner.avatar.querySelector('img');
@@ -1831,7 +1831,7 @@ const addMessage = (message) => {
                 const tiWrapper = document.getElementById('typing-indicator-wrapper');
                 const tiLabel = document.getElementById('typing-indicator-label');
                 const tiAvatar = document.getElementById('typing-indicator-avatar');
-                if (tiLabel) tiLabel.textContent = (settings.partnerName || '对方') + ' 正在输入';
+                if (tiLabel) { tiLabel.classList.remove('is-choosing'); tiLabel.classList.add('is-typing'); tiLabel.textContent = (settings.partnerName || '对方') + ' 正在输入'; }
                 if (tiWrapper) { 
                     positionTypingIndicator(); 
                     tiWrapper.style.display = 'block'; 
