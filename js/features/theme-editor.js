@@ -862,7 +862,7 @@ window.showTextColorPanel=function(){
 window.setTextColorPreset=function(color){
  if(!settings.textColorOverrides)settings.textColorOverrides={light:{},dark:{}};
  const m=getTextColorMode(); if(!settings.textColorOverrides[m])settings.textColorOverrides[m]={};
- TEXT_COLOR_ITEMS.forEach((item,i)=>settings.textColorOverrides[m][item.id]=i%2===0?'#FF9A55':'#559BD8');
+ TEXT_COLOR_ITEMS.forEach(item=>settings.textColorOverrides[m][item.id]=color);
  applyTextColorOverrides(); renderTextColorControls(document.getElementById('text-color-search')?.value||''); throttledSaveData();
 };
 window.resetAllTextColors=function(){
@@ -870,6 +870,7 @@ window.resetAllTextColors=function(){
  const m=getTextColorMode(); if(settings.textColorOverrides)settings.textColorOverrides[m]={};
  applyTextColorOverrides(); renderTextColorControls(document.getElementById('text-color-search')?.value||''); throttledSaveData();
 };
+window.applyTextColorOverrides = applyTextColorOverrides;
 function initTextColorCustomizer(){
  if(!settings.textColorOverrides)settings.textColorOverrides={light:{},dark:{}};
  applyTextColorOverrides();
