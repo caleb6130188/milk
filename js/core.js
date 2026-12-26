@@ -925,7 +925,6 @@ function manageAutoSendTimer() {
                 '#sound-toggle': 'soundEnabled',
                 '#read-receipts-toggle': 'readReceiptsEnabled',
                 '#typing-indicator-toggle': 'typingIndicatorEnabled',
-                '#read-no-reply-toggle': 'allowReadNoReply',
                 '#emoji-mix-toggle': 'emojiMixEnabled',
                 '#auto-send-toggle': 'autoSendEnabled'
             };
@@ -1609,7 +1608,9 @@ const addMessage = (message) => {
 
             // 已读结果在此刻生效；第三阶段：是否愿意回复。
             markUserMessagesRead();
-            const noReplyChance = Math.max(0, Math.min(100, Number(settings.readNoReplyChance ?? 50))) / 100;
+            const storedNoReplyChance = Number(settings.readNoReplyChance ?? 50);
+            const noReplyChance = Math.max(0, Math.min(100, storedNoReplyChance <= 1 ? storedNoReplyChance * 100 : storedNoReplyChance)) / 100;
+            settings.readNoReplyChance = noReplyChance * 100;
             if (Math.random() >= noReplyChance) {
                 beginReply();
                 return;
