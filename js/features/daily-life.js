@@ -11,6 +11,9 @@
   const STORAGE_SCHEDULE = 'partnerDailyLifeScheduleV1';
   const STORAGE_SETTINGS = 'partnerDailyLifeSettingsV1';
   const STORAGE_SETTINGS_STABLE = 'milk_partnerDailyLifeSettingsV2';
+  const STORAGE_CARDS_STABLE = 'milk_partnerDailyLifeCardsV2';
+  const STORAGE_EVENTS_STABLE = 'milk_partnerDailyLifeEventsV2';
+  const STORAGE_SCHEDULE_STABLE = 'milk_partnerDailyLifeScheduleV2';
   const FESTIVALS = {
     '1-1': '元旦',
     '1-5': '小寒',
@@ -121,6 +124,29 @@
       return false;
     }
   }
+  // Persistent daily-life data must not depend on the active chat/session key.
+  async function readStableData(stableKey, legacyKey, fallback) {
+    try {
+      let value = await localforage.getItem(stableKey);
+      if (value == null) {
+        value = await read(legacyKey, null);
+        if (value != null) await localforage.setItem(stableKey, value);
+      }
+      return value == null ? fallback : value;
+    } catch (e) {
+      console.warn('[DailyLife] stable data read failed', stableKey, e);
+      return fallback;
+    }
+  }
+  async function writeStableData(stableKey, value) {
+    try {
+      await localforage.setItem(stableKey, value);
+      return true;
+    } catch (e) {
+      console.warn('[DailyLife] stable data save failed', stableKey, e);
+      return false;
+    }
+  }
   // Auto-record settings must survive chat/session key changes and page reloads.
   async function readStableSettings() {
     try {
@@ -203,7 +229,11 @@
       list.appendChild(row);
     });
   }
-  async function persistCards() { await write(STORAGE_CARDS, cards); }
+  async function persistCards() {
+    const ok = await writeStableData(STORAGE_CARDS_STABLE, cards);
+    if (!ok) notify('字卡保存失败，请检查浏览器存储空间或隐私设置后重试。', 'error');
+    return ok;
+  }
   function showCardsPanel() {
     const panel = document.getElementById('daily-cards-panel');
     const list = document.getElementById('custom-replies-list');
@@ -301,7 +331,7 @@
     const key = dateKey(now);
     if (events.some(e => e.kind === 'festival' && e.recordDate === key && e.text === name)) return;
     events.push({ id: 'festival-' + key + '-' + name, kind: 'festival', text: name, at: now, recordDate: key });
-    write(STORAGE_EVENTS, events);
+    writeStableData(STORAGE_EVENTS_STABLE, events);
     const chat = document.getElementById('chat-messages') || document.getElementById('messages-container');
     if (chat) {
       let hint = document.getElementById('daily-life-festival-hint');
@@ -324,7 +354,7 @@
   }
   function choosePeriod() { return ['凌晨', '上午', '中午', '下午', '晚上'][Math.floor(Math.random() * 5)]; }
   async function runDueSchedule(now) {
-    const schedule = await read(STORAGE_SCHEDULE, {});
+    const schedule = await readStableData(STORAGE_SCHEDULE_STABLE, STORAGE_SCHEDULE, {});
     let changed = false;
     for (const type of TYPES) {
       if (!schedule[type.key]) schedule[type.key] = now + nextIntervalMs(type.key);
@@ -340,8 +370,8 @@
       }
       schedule[type.key] = now + nextIntervalMs(type.key);
     }
-    await write(STORAGE_SCHEDULE, schedule);
-    if (changed) await write(STORAGE_EVENTS, events);
+    await writeStableData(STORAGE_SCHEDULE_STABLE, schedule);
+    if (changed) await writeStableData(STORAGE_EVENTS_STABLE, events);
   }
   async function tick() {
     const now = Date.now();
@@ -351,8 +381,8 @@
   async function init() {
     if (initialized) return;
     initialized = true;
-    cards = await read(STORAGE_CARDS, { mood: [], status: [], weather: [] });
-    events = await read(STORAGE_EVENTS, []);
+    cards = await readStableData(STORAGE_CARDS_STABLE, STORAGE_CARDS, { mood: [], status: [], weather: [] });
+    events = await readStableData(STORAGE_EVENTS_STABLE, STORAGE_EVENTS, []);
     const savedSettings = await readStableSettings();
     if (savedSettings) {
       if (savedSettings.minHours !== undefined) {
@@ -393,7 +423,7 @@
       }
       const schedule = await read(STORAGE_SCHEDULE, {});
       schedule[activeType] = Date.now() + nextIntervalMs(activeType);
-      const scheduleSaved = await write(STORAGE_SCHEDULE, schedule);
+      const scheduleSaved = await writeStableData(STORAGE_SCHEDULE_STABLE, schedule);
       if (!scheduleSaved) {
         if (showNotice) notify('设置已保存，但自动记录时间表保存失败。', 'warning');
         return false;
