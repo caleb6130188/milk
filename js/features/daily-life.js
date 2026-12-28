@@ -182,9 +182,9 @@
     rows.forEach((item, index) => {
       const row = document.createElement('div');
       row.className = 'rl-card';
-      row.innerHTML = `<div class="daily-card-text" style="flex:1;min-width:0;\${item.enabled ? '' : 'opacity:0.4;text-decoration:line-through;'}"></div>
+      row.innerHTML = `<div class="daily-card-text" style="flex:1;min-width:0;${item.enabled ? '' : 'opacity:0.4;text-decoration:line-through;'}"></div>
         <div class="rl-card-actions">
-          <button class="rl-act-btn \${item.enabled ? '' : 'active'}" data-action="toggle" title="\${item.enabled ? '停用' : '启用'}">\${item.enabled ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>'}</button>
+          <button class="rl-act-btn ${item.enabled ? '' : 'active'}" data-action="toggle" title="${item.enabled ? '停用' : '启用'}">${item.enabled ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>'}</button>
           <button class="rl-act-btn" data-action="edit" title="编辑"><i class="fas fa-pen"></i></button>
           <button class="rl-act-btn danger" data-action="delete" title="删除"><i class="fas fa-trash"></i></button>
         </div>`;
