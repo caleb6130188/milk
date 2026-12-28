@@ -228,15 +228,40 @@
     const modal = document.getElementById('partner-daily-life-modal');
     if (!modal) return;
     renderTimeline();
+    // Do not rely on the shared modal animation: mobile browsers may leave
+    // the backdrop visible after the animated content returns to opacity:0.
     modal.classList.remove('hidden');
-    modal.style.display = 'flex';
+    modal.style.setProperty('display', 'flex', 'important');
+    modal.style.setProperty('visibility', 'visible', 'important');
+    modal.style.setProperty('opacity', '1', 'important');
+    modal.style.setProperty('z-index', '10050', 'important');
+    modal.style.setProperty('backdrop-filter', 'none', 'important');
+    modal.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
+    const panel = modal.querySelector('.modal-content');
+    if (panel) {
+      panel.style.setProperty('display', 'flex', 'important');
+      panel.style.setProperty('visibility', 'visible', 'important');
+      panel.style.setProperty('opacity', '1', 'important');
+      panel.style.setProperty('transform', 'none', 'important');
+      panel.style.setProperty('animation', 'none', 'important');
+      panel.style.setProperty('filter', 'none', 'important');
+    }
     document.body.classList.add('partner-daily-life-open');
   };
   window.closePartnerDailyLife = function () {
     const modal = document.getElementById('partner-daily-life-modal');
     if (modal) {
       modal.classList.add('hidden');
-      modal.style.display = 'none';
+      modal.style.setProperty('display', 'none', 'important');
+      modal.style.removeProperty('visibility');
+      modal.style.removeProperty('opacity');
+      modal.style.removeProperty('z-index');
+      modal.style.removeProperty('backdrop-filter');
+      modal.style.removeProperty('-webkit-backdrop-filter');
+      const panel = modal.querySelector('.modal-content');
+      if (panel) {
+        ['display','visibility','opacity','transform','animation','filter'].forEach(p => panel.style.removeProperty(p));
+      }
     }
     document.body.classList.remove('partner-daily-life-open');
   };
