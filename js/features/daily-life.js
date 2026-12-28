@@ -320,33 +320,102 @@
   window.openDailyCardsPanel = function () {
     showCardsPanel();
   };
+  function formatLocalTime(ms) {
+    try {
+      return new Intl.DateTimeFormat('zh-CN', {
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      }).format(new Date(ms));
+    } catch (_) { return fmtTime(ms); }
+  }
+  // Each partner entry gets one independent, uniformly random minute of the day.
+  // Store the result on the event so rerenders and history views never change it.
+  function randomPartnerTimeMinutes() { return Math.floor(Math.random() * 1440); }
+  function formatPartnerTime(minutes) {
+    const value = Number.isInteger(minutes) && minutes >= 0 && minutes < 1440
+      ? minutes : 0;
+    return String(Math.floor(value / 60)).padStart(2, '0') + ':' +
+      String(value % 60).padStart(2, '0');
+  }
   function renderTimeline() {
     const root = document.getElementById('partner-daily-life-timeline');
     if (!root) return;
     root.innerHTML = '';
-    const sorted = [...events].sort((a, b) => b.at - a.at);
+    const sorted = [...events].sort((a, b) => a.at - b.at);
     if (!sorted.length) {
       root.innerHTML = '<div style="padding:24px 8px;text-align:center;color:var(--text-secondary);font-size:13px;">暂时还没有日常记录</div>';
       return;
     }
-    let lastDate = '';
-    sorted.forEach(ev => {
-      if (ev.recordDate !== lastDate) {
-        lastDate = ev.recordDate;
-        const heading = document.createElement('div');
-        heading.textContent = lastDate;
-        heading.style.cssText = 'font-size:12px;font-weight:700;color:var(--text-secondary);padding:12px 0 7px;';
-        root.appendChild(heading);
-      }
-      const row = document.createElement('div');
-      row.style.cssText = 'display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-color);';
-      const time = document.createElement('div');
-      time.textContent = fmtTime(ev.at);
-      time.style.cssText = 'width:76px;flex-shrink:0;font-size:11px;color:var(--text-secondary);';
-      const body = document.createElement('div');
-      body.style.cssText = 'font-size:13px;color:var(--text-primary);';
-      body.textContent = ev.kind === 'festival' ? ev.text : (TYPES.find(t => t.key === ev.type)?.label || '') + ' · ' + ev.text + (ev.period ? '  /  ' + ev.period : '');
-      row.append(time, body); root.appendChild(row);
+    const periodOrder = ['凌晨', '上午', '中午', '下午', '晚上'];
+    const dates = [...new Set(sorted.map(ev => ev.recordDate || recordDate(ev.at)))].sort();
+    dates.reverse().forEach(date => {
+      const dateEvents = sorted.filter(ev => (ev.recordDate || recordDate(ev.at)) === date);
+      const heading = document.createElement('div');
+      heading.textContent = date;
+      heading.style.cssText = 'font-size:12px;font-weight:700;color:var(--text-secondary);padding:12px 0 9px;';
+      root.appendChild(heading);
+      const columnsHeading = document.createElement('div');
+      columnsHeading.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:2px;';
+      ['心情与状态', '天气'].forEach(label => {
+        const cell = document.createElement('div');
+        cell.textContent = label;
+        cell.style.cssText = 'text-align:center;font-size:11px;font-weight:700;color:var(--text-secondary);padding:6px 3px;border-bottom:1px solid var(--border-color);';
+        columnsHeading.appendChild(cell);
+      });
+      root.appendChild(columnsHeading);
+
+      dateEvents.filter(ev => ev.kind === 'festival').forEach(ev => {
+        const festival = document.createElement('div');
+        festival.textContent = ev.text;
+        festival.style.cssText = 'text-align:center;font-size:12px;color:var(--text-secondary);padding:7px 0;';
+        root.appendChild(festival);
+      });
+
+      periodOrder.forEach(period => {
+        const moodItems = dateEvents.filter(ev => ev.kind === 'entry' && ev.type === 'mood' && (ev.period || '晚上') === period).sort((a,b) => a.at-b.at);
+        const weatherItems = dateEvents.filter(ev => ev.kind === 'entry' && ev.type === 'weather' && (ev.period || '晚上') === period).sort((a,b) => a.at-b.at);
+        if (!moodItems.length && !weatherItems.length) return;
+
+        const periodHeading = document.createElement('div');
+        periodHeading.textContent = period;
+        periodHeading.style.cssText = 'display:flex;align-items:center;gap:8px;padding:9px 0 6px;font-size:11px;font-weight:700;color:var(--text-secondary);';
+        const line = document.createElement('span');
+        line.style.cssText = 'height:1px;background:var(--border-color);flex:1;';
+        periodHeading.appendChild(line);
+        root.appendChild(periodHeading);
+
+        const grid = document.createElement('div');
+        grid.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:stretch;';
+        const makeColumn = (items, emptyLabel) => {
+          const column = document.createElement('div');
+          column.style.cssText = 'min-width:0;display:flex;flex-direction:column;gap:7px;';
+          if (!items.length) {
+            const empty = document.createElement('div');
+            empty.textContent = '—';
+            empty.style.cssText = 'min-height:52px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--border-color);border-radius:10px;color:var(--text-secondary);font-size:12px;opacity:.55;';
+            column.appendChild(empty);
+          }
+          items.forEach(ev => {
+            const card = document.createElement('div');
+            card.style.cssText = 'min-width:0;min-height:52px;padding:9px 8px;border:1px solid var(--border-color);border-radius:10px;background:var(--secondary-bg);box-sizing:border-box;';
+            const text = document.createElement('div');
+            text.textContent = ev.text;
+            text.style.cssText = 'font-size:12px;line-height:1.5;color:var(--text-primary);overflow-wrap:anywhere;';
+            const times = document.createElement('div');
+            times.style.cssText = 'display:flex;flex-direction:column;gap:3px;margin-top:7px;font-size:10px;line-height:1.35;color:var(--text-secondary);';
+            const local = document.createElement('div');
+            local.textContent = '我 ' + formatLocalTime(ev.at);
+            const partner = document.createElement('div');
+            partner.textContent = '对方 ' + formatPartnerTime(ev.partnerTimeMinutes);
+            times.append(local, partner);
+            card.append(text, times);
+            column.appendChild(card);
+          });
+          return column;
+        };
+        grid.append(makeColumn(moodItems, '心情与状态'), makeColumn(weatherItems, '天气'));
+        root.appendChild(grid);
+      });
     });
   }
   window.openPartnerDailyLife = function () {
@@ -430,7 +499,7 @@
         const selected = enabled[Math.floor(Math.random() * enabled.length)];
         const date = recordDate(now), bounds = cycleBounds(date);
         if (now >= bounds.start && now < bounds.end) {
-          events.push({ id: type.key + '-' + now + '-' + Math.random().toString(36).slice(2, 8), kind: 'entry', type: type.key, text: selected.text, at: now, recordDate: date, period: choosePeriod() });
+          events.push({ id: type.key + '-' + now + '-' + Math.random().toString(36).slice(2, 8), kind: 'entry', type: type.key, text: selected.text, at: now, recordDate: date, period: choosePeriod(), partnerTimeMinutes: randomPartnerTimeMinutes() });
           changed = true;
         }
       }
@@ -462,8 +531,18 @@
     };
     await writeStableData(STORAGE_CARDS_STABLE, { mood: cards.mood, weather: cards.weather });
     events = await readStableData(STORAGE_EVENTS_STABLE, STORAGE_EVENTS, []);
-    events.forEach(event => { if (event.type === 'status') event.type = 'mood'; });
-    await writeStableData(STORAGE_EVENTS_STABLE, events);
+    let migratedEvents = false;
+    events.forEach(event => {
+      if (event.type === 'status') { event.type = 'mood'; migratedEvents = true; }
+      // Assign legacy entries once, then persist the generated minute permanently.
+      if (event.kind === 'entry' &&
+          (!Number.isInteger(event.partnerTimeMinutes) ||
+           event.partnerTimeMinutes < 0 || event.partnerTimeMinutes >= 1440)) {
+        event.partnerTimeMinutes = randomPartnerTimeMinutes();
+        migratedEvents = true;
+      }
+    });
+    if (migratedEvents) await writeStableData(STORAGE_EVENTS_STABLE, events);
     const savedSettings = await readStableSettings();
     if (savedSettings) {
       if (savedSettings.minHours !== undefined) {
