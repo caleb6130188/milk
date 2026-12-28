@@ -186,7 +186,7 @@ function renderReplyLibraryRaf() {
 }
 
 function renderReplyLibrary() {
-    if (currentMajorTab === 'announcement') return;
+    if (currentMajorTab === 'dailyCards') return;
     const list = document.getElementById('custom-replies-list');
     const titleEl = document.getElementById('cr-modal-title');
     if (!list) return;
@@ -1433,15 +1433,6 @@ function renderEmptyState(text) {
 }
 
 function _showExportUI() {
-    // 读取公告数据（localStorage）
-    let _annCustomData = {};
-    let _annStatusPool = [];
-    try { _annCustomData = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e) {}
-    try { _annStatusPool = JSON.parse(localStorage.getItem('dg_status_pool') || '[]'); } catch(e) {}
-    const _annTextCount = (_annCustomData.titles || []).length + (_annCustomData.notes || []).length;
-    const _annPoolCount = _annStatusPool.length;
-    const _annTotalCount = _annTextCount + _annPoolCount;
-
     const modules = [
         { id: '_re_replies',  icon: ICONS.comment,   label: '主字卡',        count: customReplies.length,                     key: 'customReplies' },
         { id: '_re_pokes',    icon: ICONS.hand,      label: '拍一拍',        count: customPokes.length,                       key: 'customPokes' },
@@ -1449,7 +1440,6 @@ function _showExportUI() {
         { id: '_re_mottos',   icon: ICONS.quote,     label: '顶部格言',      count: customMottos.length,                      key: 'customMottos' },
         { id: '_re_intros',   icon: ICONS.play,      label: '开场动画',      count: customIntros.length,                      key: 'customIntros' },
         { id: '_re_emojis',   icon: ICONS.smile,     label: 'Emoji 库',      count: customEmojis.length,                      key: 'customEmojis' },
-        { id: '_re_ann',      icon: ICONS.folderBig, label: '今日公告配置',  count: _annTotalCount,                           key: 'announcementConfig' },
         { id: '_re_groups',   icon: ICONS.folderBig, label: '字卡分组',      count: (customReplyGroups||[]).length,            key: 'customReplyGroups',  extra: true },
         { id: '_re_pokg',     icon: ICONS.folderBig, label: '拍一拍分组',    count: (window.customPokeGroups||[]).length,     key: 'customPokeGroups',   extra: true },
         { id: '_re_statg',    icon: ICONS.folderBig, label: '对方状态分组',  count: (window.customStatusGroups||[]).length,   key: 'customStatusGroups', extra: true },
@@ -1459,24 +1449,21 @@ function _showExportUI() {
     const replyGroupsExist  = customReplyGroups        && customReplyGroups.length > 0;
     const pokeGroupsExist   = window.customPokeGroups  && window.customPokeGroups.length > 0;
     const statusGroupsExist = window.customStatusGroups && window.customStatusGroups.length > 0;
-    const onAnnTab          = currentMajorTab === 'announcement';
-    const anyGroupExists    = replyGroupsExist || pokeGroupsExist || statusGroupsExist || onAnnTab;
+    const anyGroupExists = replyGroupsExist || pokeGroupsExist || statusGroupsExist;
 
     // 根据当前 tab 决定「按分组导出」对应哪个类型
     const onPokeTab   = currentMajorTab === 'atmosphere' && currentSubTab === 'pokes';
     const onStatusTab = currentMajorTab === 'atmosphere' && currentSubTab === 'statuses';
     let groupExportType = null;
-    if (onAnnTab)                          groupExportType = 'announcement';
     if (onPokeTab   && pokeGroupsExist)    groupExportType = 'pokes';
     if (onStatusTab && statusGroupsExist)  groupExportType = 'statuses';
-    // 只有在字卡 tab（非拍一拍/状态/公告 tab）时才 fallback 到字卡分组
-    if (!groupExportType && !onPokeTab && !onStatusTab && !onAnnTab && replyGroupsExist) groupExportType = 'replies';
+    // 普通字卡页按分组导出
+    if (!groupExportType && !onPokeTab && !onStatusTab && replyGroupsExist) groupExportType = 'replies';
 
     const groupDescMap = {
         replies:      '仅导出指定分组的字卡内容',
         pokes:        '仅导出指定分组的拍一拍内容',
         statuses:     '仅导出指定分组的对方状态内容',
-        announcement: '选择要导出的公告内容模块',
     };
 
     if (anyGroupExists) {
@@ -1543,11 +1530,7 @@ function _showExportUI() {
         if (groupBtn) {
             groupBtn.onclick = () => {
                 overlay.remove();
-                if (groupExportType === 'announcement') {
-                    _showAnnouncementExportPicker();
-                } else {
-                    _showGroupExportPicker(groupExportType);
-                }
+                _showGroupExportPicker(groupExportType);
             };
         }
         return;
@@ -1571,13 +1554,6 @@ function _doExport(selectedModules) {
         else if (m.key === 'customReplyGroups')  { libraryData.customReplyGroups  = window.customReplyGroups  || []; libraryData.modules.push('groups'); }
         else if (m.key === 'customPokeGroups')   { libraryData.customPokeGroups   = window.customPokeGroups   || []; libraryData.modules.push('pokeGroups'); }
         else if (m.key === 'customStatusGroups') { libraryData.customStatusGroups = window.customStatusGroups || []; libraryData.modules.push('statusGroups'); }
-        else if (m.key === 'announcementConfig') {
-            let _acd = {}; let _asp = [];
-            try { _acd = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e) {}
-            try { _asp = JSON.parse(localStorage.getItem('dg_status_pool') || '[]'); } catch(e) {}
-            libraryData.announcementConfig = { customData: _acd, statusPool: _asp };
-            libraryData.modules.push('announcementConfig');
-        }
     });
     const fileName = `reply-library-${libraryData.modules.join('+')}-${new Date().toISOString().slice(0,10)}.json`;
     exportDataToMobileOrPC(JSON.stringify(libraryData, null, 2), fileName);
@@ -1667,79 +1643,6 @@ function _showGroupExportPicker(type) {
     };
 }
 
-function _showAnnouncementExportPicker() {
-    let annCustomData = {};
-    let annStatusPool = [];
-    try { annCustomData = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e) {}
-    try { annStatusPool = JSON.parse(localStorage.getItem('dg_status_pool') || '[]'); } catch(e) {}
-    const textCount = (annCustomData.titles || []).length + (annCustomData.notes || []).length;
-    const poolCount = annStatusPool.length;
-
-    const options = [
-        { id: '_aep_text', label: '公告文案', desc: `${textCount} 条内容`, key: 'announcementText', hasData: textCount > 0 },
-        { id: '_aep_pool', label: '状态随机库', desc: `${poolCount} 条条目`, key: 'announcementStatusPool', hasData: poolCount > 0 },
-    ];
-
-    const overlay = _makeOverlay();
-    const panel = document.createElement('div');
-    panel.style.cssText = `
-        background:var(--secondary-bg);border-radius:22px;padding:24px;
-        width:92%;max-width:380px;
-        box-shadow:0 24px 80px rgba(0,0,0,.45);
-        animation:popIn 0.22s cubic-bezier(.34,1.56,.64,1);
-        display:flex;flex-direction:column;gap:14px;
-    `;
-    panel.innerHTML = `
-        <style>@keyframes popIn{from{opacity:0;transform:scale(.93)}to{opacity:1;transform:scale(1)}}</style>
-        <div style="font-size:16px;font-weight:700;color:var(--text-primary);display:flex;align-items:center;gap:8px;">
-            ${ICONS.folderBig} 选择导出内容
-        </div>
-        <div style="font-size:12px;color:var(--text-secondary);">勾选要导出的公告模块</div>
-        <div style="display:flex;flex-direction:column;gap:8px;">
-            ${options.map(opt => `
-                <label style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:13px;border:1.5px solid var(--border-color);background:var(--primary-bg);cursor:pointer;">
-                    <input type="checkbox" id="${opt.id}" ${opt.hasData ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--accent-color);flex-shrink:0;">
-                    <div style="flex:1;">
-                        <div style="font-size:13px;font-weight:600;color:var(--text-primary);">${opt.label}</div>
-                        <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">${opt.desc}</div>
-                    </div>
-                </label>
-            `).join('')}
-        </div>
-        <div style="display:flex;gap:10px;">
-            <button id="_aep_cancel" style="flex:1;padding:12px;border:1.5px solid var(--border-color);border-radius:13px;background:none;color:var(--text-secondary);font-size:13px;cursor:pointer;font-family:var(--font-family);">取消</button>
-            <button id="_aep_confirm" style="flex:2;padding:12px;border:none;border-radius:13px;background:var(--accent-color);color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font-family);display:flex;align-items:center;justify-content:center;gap:8px;">
-                ${ICONS.export} 导出
-            </button>
-        </div>
-    `;
-    overlay.appendChild(panel);
-    document.body.appendChild(overlay);
-
-    panel.querySelector('#_aep_cancel').onclick = () => overlay.remove();
-    overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
-
-    panel.querySelector('#_aep_confirm').onclick = () => {
-        const selected = options.filter(opt => panel.querySelector('#' + opt.id)?.checked);
-        if (!selected.length) { showNotification('请至少选择一项', 'warning'); return; }
-
-        const libraryData = { exportDate: new Date().toISOString(), modules: [] };
-        selected.forEach(opt => {
-            if (opt.key === 'announcementText') {
-                libraryData.announcementText = { titles: annCustomData.titles || [], notes: annCustomData.notes || [] };
-                libraryData.modules.push('announcementText');
-            } else if (opt.key === 'announcementStatusPool') {
-                libraryData.announcementStatusPool = annStatusPool;
-                libraryData.modules.push('announcementStatusPool');
-            }
-        });
-        const fileName = `announcement-${libraryData.modules.join('+')}-${new Date().toISOString().slice(0,10)}.json`;
-        exportDataToMobileOrPC(JSON.stringify(libraryData, null, 2), fileName);
-        overlay.remove();
-        showNotification(`✓ 已导出 ${selected.map(o => o.label).join('、')}`, 'success');
-    };
-}
-
 function _parseFlexibleJSON(text) {
     try { return JSON.parse(text); } catch (_) {}
     let repaired = text
@@ -1757,8 +1660,7 @@ function _parseFlexibleJSON(text) {
 function _normalizeImportData(data) {
     if (!data || typeof data !== 'object') return data;
     const knownKeys = ['customReplies','customPokes','customStatuses','customMottos','customIntros','customEmojis',
-                       'customReplyGroups','customPokeGroups','customStatusGroups','disabledDefaultReplies',
-                       'announcementConfig','announcementText','announcementStatusPool'];
+                       'customReplyGroups','customPokeGroups','customStatusGroups','disabledDefaultReplies'];
     const hasNewFormat = knownKeys.some(k => data[k] !== undefined && data[k] !== null);
     if (hasNewFormat) return data;
     if (Array.isArray(data)) {
@@ -1769,20 +1671,9 @@ function _normalizeImportData(data) {
 
 function _showImportUI(data) {
     const knownFields = ['customReplies','customPokes','customStatuses','customMottos','customIntros','customEmojis',
-                         'customReplyGroups','customPokeGroups','customStatusGroups',
-                         'announcementConfig','announcementText','announcementStatusPool'];
+                         'customReplyGroups','customPokeGroups','customStatusGroups'];
     const hasValid = knownFields.some(f => data[f] !== undefined && data[f] !== null);
     if (!hasValid) { showNotification('无效的字卡备份文件', 'error'); return; }
-
-    // 计算公告模块的 displayCount
-    const _annCfg = data.announcementConfig;
-    const _annText = data.announcementText;
-    const _annPool = data.announcementStatusPool;
-    const _annCfgCount = _annCfg
-        ? ((_annCfg.customData?.titles||[]).length + (_annCfg.customData?.notes||[]).length + (_annCfg.statusPool||[]).length)
-        : undefined;
-    const _annTextCount = _annText ? ((_annText.titles||[]).length + (_annText.notes||[]).length) : undefined;
-    const _annPoolCount = Array.isArray(_annPool) ? _annPool.length : undefined;
 
     const modules = [
         { id: '_ri_replies',  icon: ICONS.comment,   label: '主字卡',        data: data.customReplies,       key: 'customReplies' },
@@ -1791,9 +1682,6 @@ function _showImportUI(data) {
         { id: '_ri_mottos',   icon: ICONS.quote,     label: '顶部格言',      data: data.customMottos,        key: 'customMottos' },
         { id: '_ri_intros',   icon: ICONS.play,      label: '开场动画',      data: data.customIntros,        key: 'customIntros' },
         { id: '_ri_emojis',   icon: ICONS.smile,     label: 'Emoji 库',      data: data.customEmojis,        key: 'customEmojis' },
-        { id: '_ri_ann',      icon: ICONS.folderBig, label: '今日公告配置',  data: [_annCfg],                key: 'announcementConfig',    displayCount: _annCfgCount },
-        { id: '_ri_anntext',  icon: ICONS.comment,   label: '公告文案',      data: [_annText],               key: 'announcementText',      displayCount: _annTextCount },
-        { id: '_ri_annpool',  icon: ICONS.dot,       label: '状态随机库',    data: _annPool,                 key: 'announcementStatusPool', displayCount: _annPoolCount },
         { id: '_ri_groups',   icon: ICONS.folderBig, label: '字卡分组',      data: data.customReplyGroups,   key: 'customReplyGroups',  extra: true },
         { id: '_ri_pokg',     icon: ICONS.folderBig, label: '拍一拍分组',    data: data.customPokeGroups,    key: 'customPokeGroups',   extra: true },
         { id: '_ri_statg',    icon: ICONS.folderBig, label: '对方状态分组',  data: data.customStatusGroups,  key: 'customStatusGroups', extra: true },
@@ -1815,18 +1703,6 @@ function _showImportUI(data) {
                     else if (m.key === 'customReplyGroups')  { window.customReplyGroups  = data.customReplyGroups; }
                     else if (m.key === 'customPokeGroups')   { window.customPokeGroups   = data.customPokeGroups; }
                     else if (m.key === 'customStatusGroups') { window.customStatusGroups = data.customStatusGroups; }
-                    else if (m.key === 'announcementConfig') {
-                        if (_annCfg.customData) localStorage.setItem('dg_custom_data', JSON.stringify(_annCfg.customData));
-                        if (_annCfg.statusPool) localStorage.setItem('dg_status_pool', JSON.stringify(_annCfg.statusPool));
-                    }
-                    else if (m.key === 'announcementText') {
-                        let cur = {}; try { cur = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e) {}
-                        cur.titles = _annText.titles || []; cur.notes = _annText.notes || [];
-                        localStorage.setItem('dg_custom_data', JSON.stringify(cur));
-                    }
-                    else if (m.key === 'announcementStatusPool') {
-                        localStorage.setItem('dg_status_pool', JSON.stringify(_annPool));
-                    }
                 });
             } else {
                 selected.forEach(m => {
@@ -1867,36 +1743,11 @@ function _showImportUI(data) {
                         data.customStatusGroups.forEach(dg => {
                             if (!window.customStatusGroups.find(g => g.name === dg.name)) window.customStatusGroups.push(dg);
                         });
-                    } else if (m.key === 'announcementConfig') {
-                        // 追加：合并 titles/notes，pool 去重追加
-                        let cur = {}; try { cur = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e) {}
-                        if (_annCfg.customData) {
-                            cur.titles = [...new Set([...(cur.titles||[]), ...(_annCfg.customData.titles||[])])];
-                            cur.notes  = [...new Set([...(cur.notes||[]),  ...(_annCfg.customData.notes||[])])];
-                            localStorage.setItem('dg_custom_data', JSON.stringify(cur));
-                        }
-                        if (_annCfg.statusPool) {
-                            let pool = []; try { pool = JSON.parse(localStorage.getItem('dg_status_pool') || '[]'); } catch(e) {}
-                            const existStatuses = new Set(pool.map(p => p.status));
-                            _annCfg.statusPool.forEach(p => { if (!existStatuses.has(p.status)) pool.push(p); });
-                            localStorage.setItem('dg_status_pool', JSON.stringify(pool));
-                        }
-                    } else if (m.key === 'announcementText') {
-                        let cur = {}; try { cur = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e) {}
-                        cur.titles = [...new Set([...(cur.titles||[]), ...(_annText.titles||[])])];
-                        cur.notes  = [...new Set([...(cur.notes||[]),  ...(_annText.notes||[])])];
-                        localStorage.setItem('dg_custom_data', JSON.stringify(cur));
-                    } else if (m.key === 'announcementStatusPool') {
-                        let pool = []; try { pool = JSON.parse(localStorage.getItem('dg_status_pool') || '[]'); } catch(e) {}
-                        const existStatuses = new Set(pool.map(p => p.status));
-                        _annPool.forEach(p => { if (!existStatuses.has(p.status)) pool.push(p); });
-                        localStorage.setItem('dg_status_pool', JSON.stringify(pool));
                     }
                 });
             }
             throttledSaveData();
             if (typeof renderReplyLibrary === 'function') renderReplyLibrary();
-            if (typeof window.renderAnnStatusPool === 'function') window.renderAnnStatusPool();
             showNotification(`✓ 导入成功（${overwrite ? '覆盖' : '追加'}）${totalAdded > 0 ? `，共 ${totalAdded} 条` : ''}`, 'success', 3000);
         } catch (err) {
             console.error('字卡导入失败:', err);
@@ -2221,13 +2072,13 @@ function initReplyLibraryListeners() {
             _searchVisible = false;
             _searchQuery = '';
             _activeGroupFilter = null;
-            // 确保公告面板隐藏、列表区域显示
-            const annPanel = document.getElementById('announcement-panel');
+            // 确保日常字卡面板隐藏、普通字卡列表显示
+            const dailyCardsPanel = document.getElementById('daily-cards-panel');
             const listArea = document.getElementById('custom-replies-list');
             const subTabs  = document.getElementById('cr-sub-tabs');
             const addBtn2  = document.getElementById('add-custom-reply');
             const batchTb  = document.getElementById('batch-ops-toolbar');
-            if (annPanel)  annPanel.style.display = 'none';
+            if (dailyCardsPanel) dailyCardsPanel.style.display = 'none';
             if (listArea)  listArea.style.display = '';
             if (subTabs)   subTabs.style.display = '';
             if (addBtn2)   addBtn2.style.display = '';
@@ -2246,20 +2097,29 @@ function initReplyLibraryListeners() {
             btn.classList.add('active');
             currentMajorTab = btn.dataset.major;
 
-            if (currentMajorTab === 'announcement') {
-                // switchToAnnouncementPanel 内部已处理所有清理，这里不重复操作
-                if (typeof window.switchToAnnouncementPanel === 'function') window.switchToAnnouncementPanel();
+            if (currentMajorTab === 'dailyCards') {
+                const listArea = document.getElementById('custom-replies-list');
+                const dailyCardsPanel = document.getElementById('daily-cards-panel');
+                const subTabs = document.getElementById('cr-sub-tabs');
+                const addBtn = document.getElementById('add-custom-reply');
+                const toolbar = document.getElementById('cr-toolbar');
+                if (listArea) listArea.style.display = 'none';
+                if (dailyCardsPanel) dailyCardsPanel.style.display = 'block';
+                if (subTabs) subTabs.style.display = 'none';
+                if (addBtn) addBtn.style.display = '';
+                if (toolbar) toolbar.style.display = 'none';
+                if (typeof window.openDailyCardsPanel === 'function') window.openDailyCardsPanel();
                 return;
             }
 
             const listArea = document.getElementById('custom-replies-list');
-            const annPanel = document.getElementById('announcement-panel');
+            const dailyCardsPanel = document.getElementById('daily-cards-panel');
             const crToolbar = document.getElementById('cr-toolbar');
             const subTabs = document.getElementById('cr-sub-tabs');
             const addBtn = document.getElementById('add-custom-reply');
             const titleEl = document.getElementById('cr-modal-title');
             if (listArea) listArea.style.display = '';
-            if (annPanel) annPanel.style.display = 'none';
+            if (dailyCardsPanel) dailyCardsPanel.style.display = 'none';
             if (crToolbar) crToolbar.style.display = '';
             if (subTabs) subTabs.style.display = '';
             if (addBtn) addBtn.style.display = '';
@@ -2323,6 +2183,11 @@ function initReplyLibraryListeners() {
     const addBtn = document.getElementById('add-custom-reply');
     if (addBtn) {
         addBtn.addEventListener('click', () => {
+            if (currentMajorTab === 'dailyCards') {
+                if (typeof window.openDailyCardAddModal === 'function') window.openDailyCardAddModal();
+                else showNotification('日常字卡添加窗口尚未就绪，请稍后重试', 'warning');
+                return;
+            }
             if (currentSubTab === 'stickers') {
                 document.getElementById('sticker-file-input')?.click(); return;
             }
