@@ -112,8 +112,13 @@
     } catch (_) { return fallback; }
   }
   async function write(key, value) {
-    try { await localforage.setItem(scopedKey(key), value); }
-    catch (e) { console.warn('[DailyLife] save failed', e); }
+    try {
+      await localforage.setItem(scopedKey(key), value);
+      return true;
+    } catch (e) {
+      console.warn('[DailyLife] save failed', e);
+      return false;
+    }
   }
   function notify(msg, kind) { if (typeof showNotification === 'function') showNotification(msg, kind || 'success'); }
 
@@ -342,20 +347,57 @@
       renderCardList();
       renderAutoSettings();
     }));
-    const settingsSave = document.getElementById('daily-settings-save');
-    if (settingsSave) settingsSave.addEventListener('click', async () => {
-      const val = id => Number(document.getElementById(id)?.value);
-      const next = { minHours: val('daily-min-hours'), maxHours: val('daily-max-hours'), minProbability: val('daily-min-probability'), maxProbability: val('daily-max-probability') };
+    let autoSettingsSaveTimer = null;
+    const readAutoSettingsInputs = () => {
+      const val = id => {
+        const el = document.getElementById(id);
+        return el && el.value.trim() !== '' ? Number(el.value) : NaN;
+      };
+      return { minHours: val('daily-min-hours'), maxHours: val('daily-max-hours'), minProbability: val('daily-min-probability'), maxProbability: val('daily-max-probability') };
+    };
+    const persistActiveAutoSettings = async (showNotice) => {
+      const next = readAutoSettingsInputs();
       if (![next.minHours, next.maxHours, next.minProbability, next.maxProbability].every(Number.isFinite) || next.minHours < 1 || next.maxHours > 168 || next.minHours > next.maxHours || next.minProbability < 0 || next.maxProbability > 100 || next.minProbability > next.maxProbability) {
-        notify('请检查设置范围：间隔为 1–168 小时，概率为 0–100%，且最小值不能大于最大值。', 'warning');
-        return;
+        if (showNotice) notify('请检查设置范围：间隔为 1–168 小时，概率为 0–100%，且最小值不能大于最大值。', 'warning');
+        return false;
       }
       autoSettings[activeType] = next;
-      await write(STORAGE_SETTINGS, autoSettings);
+      const saved = await write(STORAGE_SETTINGS, autoSettings);
+      if (!saved) {
+        if (showNotice) notify('设置保存失败，请检查浏览器存储空间或隐私设置后重试。', 'error');
+        return false;
+      }
       const schedule = await read(STORAGE_SCHEDULE, {});
       schedule[activeType] = Date.now() + nextIntervalMs(activeType);
-      await write(STORAGE_SCHEDULE, schedule);
-      notify(TYPES.find(t => t.key === activeType).label + '自动记录设置已保存');
+      const scheduleSaved = await write(STORAGE_SCHEDULE, schedule);
+      if (!scheduleSaved) {
+        if (showNotice) notify('设置已保存，但自动记录时间表保存失败。', 'warning');
+        return false;
+      }
+      if (showNotice) notify(TYPES.find(t => t.key === activeType).label + '自动记录设置已保存');
+      return true;
+    };
+    const autoSettingInputs = ['daily-min-hours','daily-max-hours','daily-min-probability','daily-max-probability']
+      .map(id => document.getElementById(id)).filter(Boolean);
+    autoSettingInputs.forEach(input => {
+      input.addEventListener('input', () => {
+        clearTimeout(autoSettingsSaveTimer);
+        autoSettingsSaveTimer = setTimeout(() => persistActiveAutoSettings(false), 450);
+      });
+      input.addEventListener('change', () => {
+        clearTimeout(autoSettingsSaveTimer);
+        persistActiveAutoSettings(false);
+      });
+    });
+    const settingsSave = document.getElementById('daily-settings-save');
+    if (settingsSave) settingsSave.addEventListener('click', async () => {
+      clearTimeout(autoSettingsSaveTimer);
+      await persistActiveAutoSettings(true);
+    });
+    window.addEventListener('pagehide', () => {
+      clearTimeout(autoSettingsSaveTimer);
+      // Best-effort final save in case the page is refreshed immediately after editing.
+      persistActiveAutoSettings(false);
     });
   }
   window.openDailyCardAddModal = openDailyCardAddModal;
