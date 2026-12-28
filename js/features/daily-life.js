@@ -237,6 +237,11 @@
     const list = document.getElementById('daily-card-list');
     if (!list) return;
     list.innerHTML = '';
+    TYPES.forEach(type => {
+      const count = (cards[type.key] || []).length;
+      const countEl = document.querySelector('[data-daily-card-count="' + type.key + '"]');
+      if (countEl) countEl.textContent = count;
+    });
     const rows = cards[activeType] || [];
     if (!rows.length) { list.innerHTML = '<div style="padding:18px;text-align:center;color:var(--text-secondary);font-size:13px;">还没有字卡</div>'; return; }
     rows.forEach((item, index) => {
@@ -273,12 +278,14 @@
     const list = document.getElementById('custom-replies-list');
     const tabs = document.getElementById('cr-sub-tabs');
     const toolbar = document.getElementById('cr-toolbar');
+    const groupFilters = document.getElementById('group-filter-pills');
     const add = document.getElementById('add-custom-reply');
     const title = document.getElementById('cr-modal-title');
     if (panel) panel.style.display = 'block';
     if (list) list.style.display = 'none';
     if (tabs) tabs.style.display = 'none';
     if (toolbar) toolbar.style.display = 'none';
+    if (groupFilters) groupFilters.style.display = 'none';
     if (add) add.style.display = '';
     if (title) title.textContent = '日常字卡';
     const bulk = document.getElementById('daily-card-bulk-input');
