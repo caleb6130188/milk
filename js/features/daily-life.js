@@ -2,8 +2,7 @@
 (function () {
   'use strict';
   const TYPES = [
-    { key: 'mood', label: '心情' },
-    { key: 'status', label: '状态' },
+    { key: 'mood', label: '心情与状态' },
     { key: 'weather', label: '天气' }
   ];
   const STORAGE_CARDS = 'partnerDailyLifeCardsV1';
@@ -63,11 +62,11 @@
     '12-25': '圣诞节',
     '12-31': '跨年夜'
   };
-  let cards = { mood: [], status: [], weather: [] };
+  let cards = { mood: [], weather: [] };
   let events = [];
   let activeType = 'mood';
   const DEFAULT_AUTO_SETTINGS = { minHours: 2, maxHours: 8, minProbability: 65, maxProbability: 65 };
-  let autoSettings = { mood: { ...DEFAULT_AUTO_SETTINGS }, status: { ...DEFAULT_AUTO_SETTINGS }, weather: { ...DEFAULT_AUTO_SETTINGS } };
+  let autoSettings = { mood: { ...DEFAULT_AUTO_SETTINGS }, weather: { ...DEFAULT_AUTO_SETTINGS } };
   let initialized = false;
   let timer = null;
 
@@ -381,7 +380,7 @@
   }
   function nextRandom(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
   function nextIntervalMs(typeKey) { const s = autoSettings[typeKey] || DEFAULT_AUTO_SETTINGS; return nextRandom(s.minHours, s.maxHours) * 3600000; }
-  function currentRecordProbability(typeKey) { const s = autoSettings[typeKey] || DEFAULT_AUTO_SETTINGS; return nextRandom(s.minProbability, s.maxProbability) / 100; }
+  function currentRecordProbability(typeKey) { const s = autoSettings[typeKey === 'status' ? 'mood' : typeKey] || DEFAULT_AUTO_SETTINGS; return nextRandom(s.minProbability, s.maxProbability) / 100; }
   function renderAutoSettings() {
     const s = autoSettings[activeType] || DEFAULT_AUTO_SETTINGS;
     [['daily-min-hours','minHours'],['daily-max-hours','maxHours'],['daily-min-probability','minProbability'],['daily-max-probability','maxProbability']].forEach(([id,key]) => { const el=document.getElementById(id); if(el) el.value=s[key]; });
@@ -416,15 +415,40 @@
   async function init() {
     if (initialized) return;
     initialized = true;
-    cards = await readStableData(STORAGE_CARDS_STABLE, STORAGE_CARDS, { mood: [], status: [], weather: [] });
+    const savedCards = await readStableData(STORAGE_CARDS_STABLE, STORAGE_CARDS, { mood: [], status: [], weather: [] });
+    // Merge the former mood and status libraries into one shared library.
+    const mergedMoodCards = [...(savedCards.mood || []), ...(savedCards.status || [])];
+    const seenCardIds = new Set();
+    cards = {
+      mood: mergedMoodCards.filter(card => {
+        const identity = card.id || card.text;
+        if (seenCardIds.has(identity)) return false;
+        seenCardIds.add(identity);
+        return true;
+      }),
+      weather: savedCards.weather || []
+    };
+    await writeStableData(STORAGE_CARDS_STABLE, { mood: cards.mood, weather: cards.weather });
     events = await readStableData(STORAGE_EVENTS_STABLE, STORAGE_EVENTS, []);
+    events.forEach(event => { if (event.type === 'status') event.type = 'mood'; });
+    await writeStableData(STORAGE_EVENTS_STABLE, events);
     const savedSettings = await readStableSettings();
     if (savedSettings) {
       if (savedSettings.minHours !== undefined) {
-        autoSettings = { mood: { ...DEFAULT_AUTO_SETTINGS, ...savedSettings }, status: { ...DEFAULT_AUTO_SETTINGS, ...savedSettings }, weather: { ...DEFAULT_AUTO_SETTINGS, ...savedSettings } };
+        autoSettings = { mood: { ...DEFAULT_AUTO_SETTINGS, ...savedSettings }, weather: { ...DEFAULT_AUTO_SETTINGS, ...savedSettings } };
       } else {
-        autoSettings = { mood: { ...DEFAULT_AUTO_SETTINGS, ...(savedSettings.mood || {}) }, status: { ...DEFAULT_AUTO_SETTINGS, ...(savedSettings.status || {}) }, weather: { ...DEFAULT_AUTO_SETTINGS, ...(savedSettings.weather || {}) } };
+        autoSettings = {
+          mood: { ...DEFAULT_AUTO_SETTINGS, ...(savedSettings.mood || savedSettings.status || {}) },
+          weather: { ...DEFAULT_AUTO_SETTINGS, ...(savedSettings.weather || {}) }
+        };
       }
+      await writeStableSettings(autoSettings);
+    }
+    const savedSchedule = await readStableData(STORAGE_SCHEDULE_STABLE, STORAGE_SCHEDULE, {});
+    if (savedSchedule.status) {
+      savedSchedule.mood = savedSchedule.mood ? Math.min(savedSchedule.mood, savedSchedule.status) : savedSchedule.status;
+      delete savedSchedule.status;
+      await writeStableData(STORAGE_SCHEDULE_STABLE, savedSchedule);
     }
     renderCardList();
     renderAutoSettings();
