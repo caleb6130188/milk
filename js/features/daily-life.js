@@ -421,7 +421,7 @@
         if (showNotice) notify('设置保存失败，请检查浏览器存储空间或隐私设置后重试。', 'error');
         return false;
       }
-      const schedule = await read(STORAGE_SCHEDULE, {});
+      const schedule = await readStableData(STORAGE_SCHEDULE_STABLE, STORAGE_SCHEDULE, {});
       schedule[activeType] = Date.now() + nextIntervalMs(activeType);
       const scheduleSaved = await writeStableData(STORAGE_SCHEDULE_STABLE, schedule);
       if (!scheduleSaved) {
