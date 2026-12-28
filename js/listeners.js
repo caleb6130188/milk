@@ -492,6 +492,9 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
         }
     };
 
+    setSelect('sound-call-preset', settings.callSoundPreset || 'tone_default');
+    setSoundUrlInput('sound-call-custom-url', settings.callCustomSoundUrl || '');
+
     setSelect('sound-my-send-preset', settings.mySendSoundPreset || 'tone_low');
     setSoundUrlInput('sound-my-send-custom-url', (settings.mySendCustomSoundUrl || '').trim() || legacyCustom);
 
@@ -1160,6 +1163,7 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
             bindPresetSelect('sound-partner-message-preset', 'partnerMessageSoundPreset');
             bindPresetSelect('sound-my-poke-preset', 'myPokeSoundPreset');
             bindPresetSelect('sound-partner-poke-preset', 'partnerPokeSoundPreset');
+            bindPresetSelect('sound-call-preset', 'callSoundPreset');
 
             const bindCustomUrlInput = (inputId, settingsKey) => {
                 const el = document.getElementById(inputId);
@@ -1178,6 +1182,7 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
             bindCustomUrlInput('sound-partner-message-custom-url', 'partnerMessageCustomSoundUrl');
             bindCustomUrlInput('sound-my-poke-custom-url', 'myPokeCustomSoundUrl');
             bindCustomUrlInput('sound-partner-poke-custom-url', 'partnerPokeCustomSoundUrl');
+            bindCustomUrlInput('sound-call-custom-url', 'callCustomSoundUrl');
 
             // 本地音频文件上传
             const bindAudioUpload = (btnId, fileInputId, urlInputId, settingsKey, presetSelectId) => {
@@ -1211,6 +1216,39 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
             bindAudioUpload('upload-sound-my-poke-btn', 'upload-sound-my-poke-file', 'sound-my-poke-custom-url', 'myPokeCustomSoundUrl', 'sound-my-poke-preset');
             bindAudioUpload('upload-sound-partner-poke-btn', 'upload-sound-partner-poke-file', 'sound-partner-poke-custom-url', 'partnerPokeCustomSoundUrl', 'sound-partner-poke-preset');
 
+            // 来电铃声独立上传：限制音频格式及 8MB 大小，不影响原有四组上传机制。
+            const callUploadBtn = document.getElementById('upload-sound-call-btn');
+            const callUploadFile = document.getElementById('upload-sound-call-file');
+            const callUploadInput = document.getElementById('sound-call-custom-url');
+            if (callUploadBtn && callUploadFile) {
+                callUploadBtn.addEventListener('click', () => callUploadFile.click());
+                callUploadFile.addEventListener('change', () => {
+                    const file = callUploadFile.files && callUploadFile.files[0];
+                    if (!file) return;
+                    const validAudio = String(file.type || '').toLowerCase().startsWith('audio/')
+                        || /[.](mp3|wav|ogg|m4a|aac)$/i.test(file.name);
+                    if (!validAudio) {
+                        showNotification('请选择音频文件', 'warning');
+                        callUploadFile.value = '';
+                        return;
+                    }
+                    if (file.size > 8 * 1024 * 1024) {
+                        showNotification('音频文件不能超过8MB', 'warning');
+                        callUploadFile.value = '';
+                        return;
+                    }
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        settings.callCustomSoundUrl = String(e.target.result || '');
+                        if (callUploadInput) callUploadInput.value = '[本地文件（已上传）]';
+                        throttledSaveData();
+                        showNotification('来电铃声已保存', 'success');
+                    };
+                    reader.readAsDataURL(file);
+                    callUploadFile.value = '';
+                });
+            }
+
             const btnMySend = document.getElementById('test-sound-my-send-btn');
             if (btnMySend) btnMySend.addEventListener('click', () => playSound('my_send'));
 
@@ -1222,6 +1260,9 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
 
             const btnPartnerPoke = document.getElementById('test-sound-partner-poke-btn');
             if (btnPartnerPoke) btnPartnerPoke.addEventListener('click', () => playSound('partner_poke'));
+
+            const btnCallRingtone = document.getElementById('test-sound-call-btn');
+            if (btnCallRingtone) btnCallRingtone.addEventListener('click', () => previewCallRingtone());
 
             document.querySelectorAll('.time-fmt-opt').forEach(opt => {
                 opt.classList.toggle('active', opt.dataset.fmt === (settings.timeFormat || 'HH:mm'));
