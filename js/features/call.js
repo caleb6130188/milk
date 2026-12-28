@@ -641,6 +641,7 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
     }
 
     function endCall() {
+        if (typeof stopCallRingtone === 'function') stopCallRingtone();
         if (!S.active) return;
         const dur = S.elapsed;
         S.active = false; S.startTime = null;
@@ -674,6 +675,8 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
         if (!ov) return;
         fillAv('call-inc-avatar'); fillNm('call-inc-name');
         ov.classList.add('visible');
+        if (typeof startCallRingtone === 'function') startCallRingtone();
+        else if (typeof playSound === 'function') playSound('call');
         clearTimeout(S.incomingTimer);
 
         const autoRejectChance = 0.30;
@@ -682,6 +685,7 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
             S.incomingTimer = setTimeout(() => {
                 if (!ov.classList.contains('visible')) return;
                 ov.classList.remove('visible');
+                if (typeof stopCallRingtone === 'function') stopCallRingtone();
                 const myName = (typeof settings !== 'undefined' && settings.myName) || '我';
                 const partnerName = getName();
                 const rejectLabels = [
@@ -697,6 +701,7 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
             S.incomingTimer = setTimeout(() => {
                 if (!ov.classList.contains('visible')) return;
                 ov.classList.remove('visible');
+                if (typeof stopCallRingtone === 'function') stopCallRingtone();
                 const myName = (typeof settings !== 'undefined' && settings.myName) || '我';
                 sendCallEvent('fa-phone-slash', `${myName}未接听 ${getName()} 的来电`, null);
             }, 22000);
@@ -838,12 +843,14 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
     function bindEvents() {
         document.getElementById('call-inc-reject')?.addEventListener('click', () => {
             document.getElementById('call-incoming-overlay')?.classList.remove('visible');
+            if (typeof stopCallRingtone === 'function') stopCallRingtone();
             clearTimeout(S.incomingTimer);
             const myName = (typeof settings !== 'undefined' && settings.myName) || '我';
             sendCallEvent('fa-phone-slash', `${myName}拒绝了 ${getName()} 的通话`, null);
         });
         document.getElementById('call-inc-accept')?.addEventListener('click', () => {
             document.getElementById('call-incoming-overlay')?.classList.remove('visible');
+            if (typeof stopCallRingtone === 'function') stopCallRingtone();
             clearTimeout(S.incomingTimer); startCall(true);
         });
 
