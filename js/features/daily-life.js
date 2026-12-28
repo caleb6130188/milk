@@ -128,11 +128,46 @@
   async function readStableData(stableKey, legacyKey, fallback) {
     try {
       let value = await localforage.getItem(stableKey);
-      if (value == null) {
-        value = await read(legacyKey, null);
-        if (value != null) await localforage.setItem(stableKey, value);
+      if (value != null) return value;
+
+      // Older builds stored daily-life data under a session-specific key.
+      // Search all matching legacy keys so a changed chat/session key does
+      // not strand cards that were saved in an earlier visit.
+      let legacyValues = [];
+      try {
+        const keys = await localforage.keys();
+        const matches = keys.filter(k => k === legacyKey || k.endsWith(legacyKey) || k.includes(legacyKey));
+        for (const key of matches) {
+          const item = await localforage.getItem(key);
+          if (item != null) legacyValues.push(item);
+        }
+      } catch (_) {}
+      if (!legacyValues.length) {
+        const item = await read(legacyKey, null);
+        if (item != null) legacyValues.push(item);
       }
-      return value == null ? fallback : value;
+
+      if (!legacyValues.length) return fallback;
+      if (legacyKey === STORAGE_CARDS) {
+        value = { mood: [], status: [], weather: [] };
+        for (const item of legacyValues) for (const type of ['mood','status','weather']) {
+          const existing = new Set(value[type].map(x => x.id || x.text));
+          (item[type] || []).forEach(card => {
+            const identity = card.id || card.text;
+            if (!existing.has(identity)) { value[type].push(card); existing.add(identity); }
+          });
+        }
+      } else if (legacyKey === STORAGE_EVENTS) {
+        const merged = new Map();
+        legacyValues.flat().forEach(event => { if (event && event.id) merged.set(event.id, event); });
+        value = Array.from(merged.values());
+      } else if (legacyKey === STORAGE_SCHEDULE) {
+        value = Object.assign({}, ...legacyValues);
+      } else {
+        value = legacyValues[legacyValues.length - 1];
+      }
+      await localforage.setItem(stableKey, value);
+      return value;
     } catch (e) {
       console.warn('[DailyLife] stable data read failed', stableKey, e);
       return fallback;
