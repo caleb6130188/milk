@@ -116,6 +116,9 @@ function deduplicateContentArray(arr, baseSystemArray = []) {
 
         let _currentAudioContext = null;
         let _currentAudio = null;
+        let _callRingtoneTimer = null;
+        let _callRingtoneStopTimer = null;
+        let _callRingtoneActive = false;
 
         const stopCurrentSound = () => {
             try {
@@ -131,13 +134,47 @@ function deduplicateContentArray(arr, baseSystemArray = []) {
             } catch(e) {}
         };
 
-        const playSound = (type) => {
+        const stopCallRingtone = () => {
+            _callRingtoneActive = false;
+            if (_callRingtoneTimer) clearInterval(_callRingtoneTimer);
+            if (_callRingtoneStopTimer) clearTimeout(_callRingtoneStopTimer);
+            _callRingtoneTimer = null;
+            _callRingtoneStopTimer = null;
+            stopCurrentSound();
+        };
+
+        const startCallRingtone = () => {
+            stopCallRingtone();
+            if (!settings.soundEnabled || (settings.callSoundPreset || 'tone_default') === 'mute') return;
+            _callRingtoneActive = true;
+            const presetId = settings.callSoundPreset || 'tone_default';
+            const customUrl = String(settings.callCustomSoundUrl || '').trim();
+            const usesAudioFile = presetId === 'kakaotalk' || !!customUrl;
+            if (usesAudioFile) {
+                playSound('call', { loop: true });
+            } else {
+                playSound('call');
+                _callRingtoneTimer = setInterval(() => {
+                    if (_callRingtoneActive) playSound('call');
+                }, 1400);
+            }
+        };
+
+        const previewCallRingtone = () => {
+            startCallRingtone();
+            if (_callRingtoneActive) {
+                _callRingtoneStopTimer = setTimeout(stopCallRingtone, 4500);
+            }
+        };
+
+        const playSound = (type, options = {}) => {
             if (!settings.soundEnabled) return;
             stopCurrentSound();
             try {
                 // =============== 两方音效配置 ===============
                 const category = (() => {
                     // 新类型（按两方区分）
+                    if (type === 'call') return 'call';
                     if (type === 'my_send') return 'my_send';
                     if (type === 'partner_message') return 'partner_message';
                     if (type === 'my_poke') return 'my_poke';
@@ -151,6 +188,7 @@ function deduplicateContentArray(arr, baseSystemArray = []) {
 
                 const customUrlByCategory = (() => {
                     if (!category) return '';
+                    if (category === 'call') return settings.callCustomSoundUrl || '';
                     if (category === 'my_send') return settings.mySendCustomSoundUrl || '';
                     if (category === 'partner_message') return settings.partnerMessageCustomSoundUrl || '';
                     if (category === 'my_poke') return settings.myPokeCustomSoundUrl || '';
@@ -159,15 +197,18 @@ function deduplicateContentArray(arr, baseSystemArray = []) {
                 })();
 
                 const legacyCustomUrl = (settings.customSoundUrl || '').trim();
-                const resolvedCustomUrlBase = (customUrlByCategory && customUrlByCategory.trim())
-                    ? customUrlByCategory.trim()
-                    : legacyCustomUrl;
+                const resolvedCustomUrlBase = category === 'call'
+                    ? String(customUrlByCategory || '').trim()
+                    : ((customUrlByCategory && customUrlByCategory.trim())
+                        ? customUrlByCategory.trim()
+                        : legacyCustomUrl);
 
                 const KAKAO_TALK_URL = 'https://image.uglycat.cc/jl5xf9.mp3';
 
                 // 预设音效（无音效 / kakaoTalk）需要优先级高于自定义 URL
                 const presetId = (() => {
                     if (!category) return '';
+                    if (category === 'call') return settings.callSoundPreset || 'tone_default';
                     if (category === 'my_send') return settings.mySendSoundPreset || 'tone_low';
                     if (category === 'partner_message') return settings.partnerMessageSoundPreset || 'tone_low';
                     if (category === 'my_poke') return settings.myPokeSoundPreset || 'tone_low';
@@ -183,6 +224,7 @@ function deduplicateContentArray(arr, baseSystemArray = []) {
                 // 自定义 URL：只要填了就直接播放（不区分内置/预设）
                 if (resolvedCustomUrl) {
                     const audio = new Audio(resolvedCustomUrl);
+                    audio.loop = !!options.loop;
                     audio.volume = Math.min(1, Math.max(0, settings.soundVolume || 0.15));
                     _currentAudio = audio;
                     audio.play().catch(() => {});
@@ -192,6 +234,7 @@ function deduplicateContentArray(arr, baseSystemArray = []) {
 
                 // =============== 内置合成音效（两方 + 预设） ===============
                 const CATEGORY_BASE = {
+                    call: { osc1Type: 'sine', osc2Type: 'triangle', freq: 760, dur: 0.28, up: 1.18, down: 0.82 },
                     my_send: { osc1Type: 'triangle', osc2Type: 'sine', freq: 520, dur: 0.18, up: 1.06, down: 0.72 },
                     partner_message: { osc1Type: 'triangle', osc2Type: 'sine', freq: 460, dur: 0.2, up: 1.04, down: 0.74 },
                     my_poke: { osc1Type: 'sawtooth', osc2Type: 'triangle', freq: 400, dur: 0.16, up: 1.08, down: 0.76 },
