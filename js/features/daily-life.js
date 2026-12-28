@@ -10,6 +10,7 @@
   const STORAGE_EVENTS = 'partnerDailyLifeEventsV1';
   const STORAGE_SCHEDULE = 'partnerDailyLifeScheduleV1';
   const STORAGE_SETTINGS = 'partnerDailyLifeSettingsV1';
+  const STORAGE_SETTINGS_STABLE = 'milk_partnerDailyLifeSettingsV2';
   const FESTIVALS = {
     '1-1': '元旦',
     '1-5': '小寒',
@@ -117,6 +118,29 @@
       return true;
     } catch (e) {
       console.warn('[DailyLife] save failed', e);
+      return false;
+    }
+  }
+  // Auto-record settings must survive chat/session key changes and page reloads.
+  async function readStableSettings() {
+    try {
+      let value = await localforage.getItem(STORAGE_SETTINGS_STABLE);
+      if (value == null) {
+        value = await read(STORAGE_SETTINGS, null);
+        if (value != null) await localforage.setItem(STORAGE_SETTINGS_STABLE, value);
+      }
+      return value;
+    } catch (e) {
+      console.warn('[DailyLife] stable settings read failed', e);
+      return null;
+    }
+  }
+  async function writeStableSettings(value) {
+    try {
+      await localforage.setItem(STORAGE_SETTINGS_STABLE, value);
+      return true;
+    } catch (e) {
+      console.warn('[DailyLife] stable settings save failed', e);
       return false;
     }
   }
@@ -329,7 +353,7 @@
     initialized = true;
     cards = await read(STORAGE_CARDS, { mood: [], status: [], weather: [] });
     events = await read(STORAGE_EVENTS, []);
-    const savedSettings = await read(STORAGE_SETTINGS, null);
+    const savedSettings = await readStableSettings();
     if (savedSettings) {
       if (savedSettings.minHours !== undefined) {
         autoSettings = { mood: { ...DEFAULT_AUTO_SETTINGS, ...savedSettings }, status: { ...DEFAULT_AUTO_SETTINGS, ...savedSettings }, weather: { ...DEFAULT_AUTO_SETTINGS, ...savedSettings } };
@@ -362,7 +386,7 @@
         return false;
       }
       autoSettings[activeType] = next;
-      const saved = await write(STORAGE_SETTINGS, autoSettings);
+      const saved = await writeStableSettings(autoSettings);
       if (!saved) {
         if (showNotice) notify('设置保存失败，请检查浏览器存储空间或隐私设置后重试。', 'error');
         return false;
