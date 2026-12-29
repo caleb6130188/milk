@@ -18,7 +18,11 @@
     const wrap = document.getElementById('typing-indicator-wrapper');
     const label = document.getElementById('typing-indicator-label');
     const avatar = document.getElementById('typing-indicator-avatar');
-    if (label) label.textContent = (settings.partnerName || '对方') + ' 正在输入';
+    if (label) {
+      label.classList.remove('is-choosing');
+      label.classList.add('is-typing');
+      label.textContent = (settings.partnerName || '对方') + ' 正在输入';
+    }
     if (wrap) { if (typeof positionTypingIndicator === 'function') positionTypingIndicator(); wrap.style.display = 'block'; }
     if (avatar && DOMElements && DOMElements.partner && DOMElements.partner.avatar) {
       const img = DOMElements.partner.avatar.querySelector('img');
@@ -155,7 +159,6 @@
         plan.push({ id: makeId(), kind: 'action', action: 'gift', gift: job.gift.gift, greeting: job.gift.greeting, dueAt: delayNext() });
         continue;
       }
-      if (!pool.length) continue;
       const chance = Math.max(0, Math.min(100, Number(settings.wordCardChance ?? 20))) / 100;
       if (settings.wordCardEnabled !== false && typeof window.createPartnerWordCardData === 'function' && Math.random() < chance) {
         const data = window.createPartnerWordCardData();
@@ -165,6 +168,7 @@
           continue;
         }
       }
+      if (!pool.length) continue;
       const reply = pool[Math.floor(Math.random() * pool.length)];
       let finalText = reply;
       let separateEmoji = null;
@@ -227,7 +231,20 @@
           return;
         }
         const step = job.plan[job.index];
-        showTyping();
+        if (step.kind === 'message' && step.message && step.message.type === 'word_cards') {
+          const wrap = document.getElementById('typing-indicator-wrapper');
+          const label = document.getElementById('typing-indicator-label');
+          if (settings.typingIndicatorEnabled !== false) {
+            if (label) {
+              label.classList.remove('is-typing');
+              label.classList.add('is-choosing');
+              label.textContent = (settings.partnerName || '对方') + ' 正在挑选字卡';
+            }
+            if (wrap) { if (typeof positionTypingIndicator === 'function') positionTypingIndicator(); wrap.style.display = 'block'; }
+          }
+        } else {
+          showTyping();
+        }
         const wait = Math.max(0, Number(step.dueAt) - Date.now());
         await save();
         timer = setTimeout(async () => {
@@ -273,7 +290,8 @@
           pump();
           return;
         }
-        const noReplyChance = Math.max(0, Math.min(1, Number(settings.readNoReplyChance) || 0));
+        const storedNoReplyChance = Number(settings.readNoReplyChance ?? 50);
+        const noReplyChance = Math.max(0, Math.min(100, storedNoReplyChance <= 1 ? storedNoReplyChance * 100 : storedNoReplyChance)) / 100;
         if (settings.allowReadNoReply && Math.random() < noReplyChance) {
           job.phase = 'planned';
           job.plan = [{ id: makeId(), kind: 'action', action: 'read', dueAt: Date.now() + 1500 + Math.random() * 2500 }];
